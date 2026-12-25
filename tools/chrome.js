@@ -70,6 +70,11 @@ export class Chrome {
         this.pages.get(message.sessionId)?.hear(message);
       }
     });
+    // A browser that has gone will not answer what is still open.
+    socket.addEventListener('close', () => {
+      for (const { reject, method } of this.waiting.values()) reject(new Error(`${method}: the browser has closed`));
+      this.waiting.clear();
+    });
   }
 
   /**
@@ -110,6 +115,7 @@ export class Chrome {
     await this.send('Browser.close').catch(() => {});
     this.socket.close();
     for (let i = 0; i < 50 && this.child.exitCode === null; i++) await sleep(100);
+    if (this.child.exitCode === null) this.child.kill();
     // Only the profile made by launch() above is removed.
     rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }

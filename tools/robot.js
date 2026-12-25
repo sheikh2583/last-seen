@@ -41,6 +41,12 @@ export class Robot {
     this.page = page;
     this.touch = touch;
     this.speed = speed;
+    this.touched = performance.now();
+  }
+
+  /** Seconds of the game's clock since the robot last touched the screen, by the robot's own watch. */
+  get silence() {
+    return ((performance.now() - this.touched) / 1000) * this.speed;
   }
 
   /**
@@ -62,6 +68,7 @@ export class Robot {
       const { left, top, width } = document.getElementById('stage').getBoundingClientRect();
       return { left, top, scale: width / 1920 };
     })()`);
+    this.touched = performance.now();
     const at = { x: box.left + x * box.scale, y: box.top + y * box.scale };
     await (this.touch ? this.page.touch(at.x, at.y) : this.page.click(at.x, at.y));
   }
@@ -75,6 +82,7 @@ export class Robot {
       const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
       return [box.left + box.width / 2, box.top + box.height / 2];
     })()`);
+    this.touched = performance.now();
     await (this.touch ? this.page.touch(x, y) : this.page.click(x, y));
   }
 

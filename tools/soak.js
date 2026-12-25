@@ -11,6 +11,7 @@
 import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { PLAY_GRACE } from '../src/core/kiosk.js';
 import { Random } from '../src/core/random.js';
 import { Chrome } from './chrome.js';
 import { Robot } from './robot.js';
@@ -59,19 +60,23 @@ const CHANGES = `(() => {
   requestAnimationFrame(look);
 })()`;
 
+/** Seconds without a touch before a play is dropped, at the settings a new machine starts with. */
+const WALKED_OFF = 25 + PLAY_GRACE;
+
 const KINDS = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play', 'leave at the name'];
 
 /**
  * @param {Robot} robot
  * @param {string} kind
  * @param {Random} random
+ * @returns {Promise<string>} what came of it: the kind of person, or 'too slow'
  */
 async function play(robot, kind, random) {
   const { page } = robot;
   await robot.start();
   if (kind === 'leave in play') {
     await robot.call(random.index(6), { after: random.between(0.3, 3) });
-    return;
+    return kind;
   }
   if (kind === 'hammer') {
     while (await page.run(`lastSeen.kiosk.screen === 'play'`)) {
@@ -86,7 +91,11 @@ async function play(robot, kind, random) {
   await robot.wait(`lastSeen.kiosk.screen !== 'play'`, 90);
   await page.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
   const ended = await page.run(`changes.findLast(({ from }) => from === 'play')`);
-  if (ended.to !== 'result') throw new Error(`dropped to ${ended.to} after ${ended.idle.toFixed(1)} s without a touch`);
+  if (ended.to !== 'result') {
+    // On a busy computer the robot can miss several calls running. Then it has walked off as far as the game can tell.
+    if (ended.idle > WALKED_OFF - 1 && robot.silence >= ended.idle) return 'too slow';
+    throw new Error(`dropped to ${ended.to} with the last touch ${robot.silence.toFixed(1)} s ago`);
+  }
   if (ended.name) throw new Error('the last player\'s letters were still there');
   if (kind === 'skip') {
     await page.until('lastSeen.kiosk.shown > 0.5');
@@ -98,7 +107,7 @@ async function play(robot, kind, random) {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const length = kind === 'leave at the name' ? 1 + random.index(2) : 3;
     await robot.spell(Array.from({ length }, () => letters[random.index(26)]).join(''));
-    if (kind === 'leave at the name') return;
+    if (kind === 'leave at the name') return kind;
     await robot.press('#save');
     await sleep(30);
     if (await page.run('lastSeen.kiosk.refused')) {
@@ -112,6 +121,7 @@ async function play(robot, kind, random) {
       await robot.press('#next');
     }
   }
+  return kind;
 }
 
 /** @param {import('./chrome.js').Page} page */
@@ -153,16 +163,16 @@ async function machine(url, index, count) {
     while (total < count && (!minutes || performance.now() - began < minutes * 60_000)) {
       const kind = KINDS[random.index(KINDS.length)];
       try {
-        await play(robot, kind, random);
+        const outcome = await play(robot, kind, random);
         const left = await robot.leftovers();
-        if (kind === 'save' || kind === 'hammer') saved++;
+        if (outcome === 'save' || outcome === 'hammer') saved++;
+        done[outcome] = (done[outcome] ?? 0) + 1;
         if (left.length) faults.push(`play ${total + 1} (${kind}): ${left.join(', ')}`);
       } catch (error) {
         faults.push(`play ${total + 1} (${kind}): ${error instanceof Error ? error.message : error}`);
         if (faults.length > 5) break;
       }
       total++;
-      done[kind] = (done[kind] ?? 0) + 1;
       if (total % Math.max(1, Math.round(Math.min(count, 200) / 10)) === 1) {
         samples.push({ play: total, player: await measure(page), crowd: await measure(crowd) });
       }
@@ -195,8 +205,11 @@ const at = (share) => {
   return (frames.findIndex((count) => (seen += count) >= drawn * share) / 10).toFixed(1);
 };
 const late = frames.slice(501).reduce((sum, count) => sum + count, 0);
+/** @param {string} kind */
+const count = (kind) => machines.reduce((sum, { done }) => sum + (done[kind] ?? 0), 0);
+const slow = count('too slow');
 const kinds = [...new Set(KINDS)]
-  .map((kind) => `${machines.reduce((sum, { done }) => sum + (done[kind] ?? 0), 0)} ${kind}`)
+  .map((kind) => `${count(kind)} ${kind}`)
   .join(', ');
 const lasted = Math.max(...machines.map(({ minutes: m }) => m)).toFixed(1);
 const rows = machines[0].samples.map(({ play: n, player, crowd }) => {
@@ -211,7 +224,8 @@ A robot (\`tools/robot.js\`) plays with real pointer events while a crowd window
 browser${windows > 1 ? 's' : ''} at ${speed === 1 ? 'the speed a person would play' : `${speed} times normal speed`}. After every play
 it checks that nothing is left of the last person.
 
-- **${total} plays in ${lasted} minutes, ${faults.length} faults.** ${kinds}.
+- **${total} plays in ${lasted} minutes, ${faults.length} faults.** ${kinds}.${slow ? `
+- In ${slow} more, the computer was too busy for the robot to call in time, and the game reset itself as it does for a walk-off.` : ''}
 - Scores on the boards at the end: ${machines.map(({ kept }) => kept).join(', ')}, as many as were saved.
 - Frames drawn: ${drawn.toLocaleString('en')}. Middle ${at(0.5)} ms, 99th percentile ${at(0.99)} ms, longest ${at(1)} ms; ${late} over 50 ms.
 
