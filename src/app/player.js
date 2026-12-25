@@ -146,10 +146,13 @@ const actions = new Map();
 /** Which button each pointer went down on. @type {Map<number, HTMLElement>} */
 const held = new Map();
 
-/** @param {PointerEvent} event */
+/**
+ * Save counts even while it is still grey: after the third letter it lights up a frame later, and save() knows best.
+ * @param {PointerEvent} event
+ */
 function buttonAt({ clientX, clientY }) {
   const button = document.elementFromPoint(clientX, clientY)?.closest('button');
-  return button && !button.disabled && actions.has(button) ? button : null;
+  return button && actions.has(button) ? button : null;
 }
 
 /**

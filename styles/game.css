@@ -238,7 +238,8 @@ h2 { font-size: 66px; line-height: 1; }
 
 /* Result */
 #result { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 900px; gap: 60px; align-items: center; padding: 0 90px 0 110px; }
-#total { font-size: 330px; margin: 6px 0 20px -10px; }
+/* The score swells over the letter keys as it lands. It must not take their presses. */
+#total { font-size: 330px; margin: 6px 0 20px -10px; pointer-events: none; }
 #total .lettering { transform-origin: 0 60%; flex-wrap: nowrap; }
 #total.landed .lettering { animation: land .35s cubic-bezier(.2, 1.6, .4, 1); }
 #facts { display: grid; gap: 14px; font-size: 52px; }
