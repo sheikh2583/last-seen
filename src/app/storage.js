@@ -3,10 +3,10 @@ import { createBoard, parseBoard, startDay } from '../core/board.js';
 const BOARD = 'last-to-know.board';
 const SETTINGS = 'last-to-know.settings';
 
-/** @typedef {{sound: boolean, volume: number, idleLimit: number}} Settings */
+/** @typedef {{sound: boolean, volume: number, idleLimit: number, crowdButton: boolean}} Settings crowdButton: offer the crowd screen on the attract screen */
 
 /** @type {Settings} */
-export const DEFAULTS = Object.freeze({ sound: true, volume: 0.7, idleLimit: 25 });
+export const DEFAULTS = Object.freeze({ sound: true, volume: 0.7, idleLimit: 25, crowdButton: true });
 export const IDLE_RANGE = Object.freeze({ min: 20, max: 60 });
 
 /** Today by the clock on the wall, YYYY-MM-DD. */
@@ -51,6 +51,7 @@ export class Storage {
         sound: typeof stored.sound === 'boolean' ? stored.sound : DEFAULTS.sound,
         volume: volume >= 0 && volume <= 1 ? volume : DEFAULTS.volume,
         idleLimit: idle >= IDLE_RANGE.min && idle <= IDLE_RANGE.max ? idle : DEFAULTS.idleLimit,
+        crowdButton: typeof stored.crowdButton === 'boolean' ? stored.crowdButton : DEFAULTS.crowdButton,
       };
     } catch {
       return { ...DEFAULTS };

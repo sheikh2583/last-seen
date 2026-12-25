@@ -1,24 +1,33 @@
-import { addEntry, boardLines, rankFor } from '../core/board.js';
+import { addEntry, boardLines, rankFor, topEntries } from '../core/board.js';
 import {
-  advanceKiosk, callOn, createKiosk, deleteLetter, showBoard, startPlay, submitName, touchKiosk, typeLetter, warningFor,
+  advanceKiosk, callOn, createKiosk, deleteLetter, onCourt, showBoard, startPlay, submitName, touchKiosk, typeLetter, warningFor,
 } from '../core/kiosk.js';
-import { STAGE } from '../core/config.js';
+import { SCORING } from '../core/config.js';
 import { formatMetres } from '../core/scoring.js';
 import { kindName, viewFor, viewKey } from '../core/view.js';
 import { Arena, REVEAL } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
-import { badge, byId, formatScore, ordinal, write, writeAll } from '../view/hud.js';
+import { frameFor, toCourt } from '../view/frame.js';
+import {
+  badge, byId, chaseText, drawFinale, drawFuse, formatScore, LAST_CALL, ordinal, write, writeAll,
+} from '../view/hud.js';
 import { everyFrame, fitStage } from '../view/stage.js';
 import { drawVerdict } from '../view/verdict.js';
 import { PlayerLink } from './link.js';
 import { Sound } from './sound.js';
-import { openStaffPanel } from './staff.js';
+import { openCrowd, openStaffPanel } from './staff.js';
 import { Storage } from './storage.js';
 
 /** Seconds after a screen appears before its buttons work, so the last call of a play cannot press one. */
 const SETTLE = 0.45;
 /** Seconds between reminders to the crowd window when nothing has changed. */
 const REMIND = 0.4;
+/** Seconds a word to someone who tapped too early stays up. */
+const NOTE = 1.3;
+/** The final score counts up between these times on the result screen. */
+const COUNT = Object.freeze({ from: 0.3, to: 1.4 });
+/** Slower than this, frame after frame, and the drawing gets coarser. */
+const SLOW_FRAME = 0.024;
 
 const query = new URLSearchParams(location.search);
 /** Test runs can speed the clock up. Everything else behaves as it does at a booth. */
@@ -39,6 +48,15 @@ let heardKey = '';
 let tick = 0;
 /** Seconds since the screen last changed. */
 let arrived = 0;
+let frame = frameFor(innerWidth, innerHeight);
+/** What the player is using, until a call settles which board the play belongs to. @type {import('../core/session.js').Pointer} */
+let hand = 'mouse';
+/** A word to the player in place of the prompt. */
+let note = { text: '', until: 0 };
+let counted = -1;
+let hurried = -1;
+let pace = 1 / 60;
+let paceFor = 0;
 
 function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -61,21 +79,45 @@ function begin() {
   kiosk = startPlay(newSeed());
 }
 
+/**
+ * A tap during a play. One that cannot be a call gets an answer, so nobody wonders whether the screen works.
+ * @param {PointerEvent} event
+ */
+function tapCourt(event) {
+  const box = stage.getBoundingClientRect();
+  const at = toCourt(frame.court, { x: (event.clientX - box.left) / frame.scale, y: (event.clientY - box.top) / frame.scale });
+  const { phase } = kiosk.session;
+  kiosk = callOn(kiosk, { ...at, pointer: hand }, link.connected);
+  if (phase === 'cover' && kiosk.session.phase === 'hold') {
+    sound.lock();
+    navigator.vibrate?.(25);
+  } else if (phase === 'cover' && !onCourt(at)) {
+    tell('Tap on the court');
+  } else if (phase === 'intro' || phase === 'watch' || phase === 'closing') {
+    tell('Wait for the clouds');
+  }
+}
+
+/** @param {string} text */
+function tell(text) {
+  sound.wait();
+  note = { text, until: performance.now() + (NOTE * 1000) / speed };
+}
+
+/** The board this play is heading for: one call by mouse decides it. */
+function handNow() {
+  return kiosk.session.results.some(({ call }) => call?.pointer === 'mouse') ? 'mouse' : hand;
+}
+
 stage.addEventListener('pointerdown', (event) => {
   // Any finger will do, not only the first one down: a palm resting on the screen must not block the call.
   if (event.button !== 0 || event.target === byId('staff-corner')) return;
   sound.wake();
+  hand = event.pointerType === 'mouse' ? 'mouse' : 'touch';
   if (kiosk.screen === 'attract') {
-    begin();
+    if (!byId('watch').contains(/** @type {Node} */ (event.target))) begin();
   } else if (kiosk.screen === 'play') {
-    const box = canvas.getBoundingClientRect();
-    const before = kiosk.session.phase;
-    kiosk = callOn(kiosk, {
-      x: ((event.clientX - box.left) / box.width) * STAGE.width,
-      y: ((event.clientY - box.top) / box.height) * STAGE.height,
-      pointer: event.pointerType === 'mouse' ? 'mouse' : 'touch',
-    }, link.connected);
-    if (before === 'cover' && kiosk.session.phase === 'hold') sound.lock();
+    tapCourt(event);
   } else {
     kiosk = touchKiosk(kiosk);
   }
@@ -87,6 +129,8 @@ stage.addEventListener('click', (event) => {
   if (event.detail && document.activeElement instanceof HTMLElement) document.activeElement.blur();
 });
 addEventListener('contextmenu', (event) => event.preventDefault());
+// Safari zooms on a pinch whatever the page says about it.
+addEventListener('gesturestart', (event) => event.preventDefault());
 
 /** @param {() => void} action */
 const onceSettled = (action) => () => {
@@ -151,6 +195,9 @@ function buildKeys() {
 }
 
 byId('play').addEventListener('click', begin);
+byId('watch').addEventListener('click', () => {
+  if (!openCrowd()) write(byId('watch'), 'Allow pop-ups, then press again');
+});
 byId('save').addEventListener('click', onceSettled(save));
 byId('skip').addEventListener('click', onceSettled(finish));
 byId('next').addEventListener('click', onceSettled(finish));
@@ -207,7 +254,9 @@ function drawHud(view) {
   }
   // The new points are added when the verdict lands, not before.
   const pending = view.reveal && view.reveal.clock < REVEAL.verdict ? view.reveal.points : 0;
-  write(byId('score'), formatScore(view.score - pending));
+  const score = view.score - pending;
+  write(byId('score'), formatScore(score));
+  write(byId('rival'), chaseText(shortBoard(handNow()), score));
 
   const prompt = byId('prompt');
   const { text, kind } = promptFor(view);
@@ -226,6 +275,7 @@ function drawHud(view) {
  * @returns {{text: string, kind: number | null}}
  */
 function promptFor(view) {
+  if (performance.now() < note.until && view.phase !== 'hold' && view.phase !== 'reveal') return { text: note.text, kind: null };
   switch (view.phase) {
     case 'cover':
       return { text: `Tap where the ${kindName(view.target ?? 0)} is`, kind: view.target };
@@ -238,14 +288,36 @@ function promptFor(view) {
   }
 }
 
+/**
+ * The last round's points go on last, counted up in front of the player.
+ * @param {number} score
+ * @param {number} rank
+ */
+function drawTotal(score, rank) {
+  const last = kiosk.session.results.at(-1)?.points ?? 0;
+  const along = calm ? 1 : Math.min(1, Math.max(0, (kiosk.shown - COUNT.from) / (COUNT.to - COUNT.from)));
+  const total = byId('total');
+  write(total, formatScore(score - last * (1 - along)), 15);
+  total.classList.toggle('landed', along === 1);
+  const step = Math.floor(along * 14);
+  if (step === counted) return;
+  if (along === 1) sound.total(rank === 1 && score > 0);
+  else if (step > 0 && last > 0) sound.count(along);
+  counted = step;
+}
+
 function drawResult() {
   const { summary, name, refused } = kiosk;
   if (!summary) return;
   const { best, averageMiss } = summary;
-  write(byId('total'), formatScore(summary.score), 15);
+  const rank = rankFor(storage.board, summary.pointer, summary.score);
+  drawTotal(summary.score, rank);
+  const above = rank > 1 ? topEntries(storage.board, summary.pointer)[rank - 2].score - summary.score : 0;
   write(byId('rank'), summary.score
-    ? `${ordinal(rankFor(storage.board, summary.pointer, summary.score))} today on the ${summary.pointer} board`
+    ? `${ordinal(rank)} today by ${summary.pointer}`
     : 'Watch how fast they move, then keep counting');
+  byId('short').hidden = !above || !summary.score;
+  write(byId('short'), `${formatScore(above)} short of ${ordinal(rank - 1)}`);
   write(byId('best'), best
     ? `Best call ${formatScore(best.points)}, ${formatMetres(best.miss)} off`
     : 'No calls scored this time');
@@ -271,17 +343,26 @@ function drawBoard() {
 
 /** @param {import('../core/view.js').View} view */
 function playSounds(view) {
+  if (kiosk.screen !== 'result') counted = -1;
   if (kiosk.screen !== 'play') {
     heardKey = '';
     return;
   }
   const verdictDue = view.reveal !== null && view.reveal.clock >= REVEAL.verdict;
   const key = viewKey(view) + (verdictDue ? '/verdict' : '');
-  const step = view.multiplier === null || view.phase !== 'cover' ? 0 : Math.floor((view.multiplier - 1) / 0.25);
-  if (step > tick) sound.climb(1 + step * 0.25);
+  const covered = view.phase === 'cover';
+  const step = view.multiplier === null || !covered ? 0 : Math.floor((view.multiplier - 1) / 0.25);
+  if (step > tick) {
+    if ((view.multiplier ?? 1) >= SCORING.multiplierEnd) sound.top();
+    else sound.climb(1 + step * 0.25);
+  }
   tick = step;
+  const late = covered ? Math.floor((LAST_CALL - view.length + view.clock) * 4) : -1;
+  if (late > hurried) sound.hurry(late);
+  hurried = late;
   if (key === heardKey) return;
   heardKey = key;
+  if (view.phase === 'intro' && view.weight === 2) sound.finale();
   if (view.phase === 'closing') sound.close();
   if (view.gap) sound.part();
   if (view.phase === 'reveal' && !verdictDue) sound.clear();
@@ -320,7 +401,37 @@ function tellCrowd(now) {
       rank: kiosk.saved?.rank ?? rankFor(storage.board, summary.pointer, summary.score),
     },
     saved: kiosk.saved?.id ?? null,
+    hand: handNow(),
   });
+}
+
+/** A score that nobody has beaten today, on the result screen. */
+function isNewBest() {
+  const { screen, summary } = kiosk;
+  return screen === 'result' && summary !== null && summary.score > 0
+    && rankFor(storage.board, summary.pointer, summary.score) === 1;
+}
+
+/** The way to the crowd screen: a button on a computer, a line of explanation on a phone. */
+function offerCrowd() {
+  const wanted = storage.settings.crowdButton && !link.connected;
+  const alone = frame.kind !== 'wide' || !matchMedia('(any-pointer: fine)').matches;
+  byId('watch').hidden = !wanted || alone;
+  byId('watch-note').hidden = !wanted || !alone;
+}
+
+/**
+ * Watches the pace, and draws fewer pixels once slow frames are the rule. One late frame, as after the window was
+ * hidden, is not enough.
+ * @param {number} seconds
+ */
+function keepPace(seconds) {
+  pace += (seconds - pace) * 0.05;
+  paceFor = pace > SLOW_FRAME ? paceFor + seconds : 0;
+  if (paceFor < 1) return;
+  paceFor = 0;
+  pace = 1 / 60;
+  arena.ease();
 }
 
 /** @param {number} now */
@@ -328,15 +439,19 @@ function draw(now) {
   const view = viewFor(kiosk.session, 'player');
   const playing = kiosk.screen === 'attract' || kiosk.screen === 'play';
   showScreen(kiosk.screen);
-  arena.draw(playing ? view : null, now);
-  drawVerdict(kiosk.screen === 'play' ? view : null);
-  if (kiosk.screen === 'play') drawHud(view);
+  const inPlay = kiosk.screen === 'play' ? view : null;
+  arena.draw(playing ? view : null, now, isNewBest() ? kiosk.shown - COUNT.to : 0);
+  drawVerdict(inPlay, frame.court);
+  drawFuse(inPlay);
+  drawFinale(inPlay);
+  if (inPlay) drawHud(inPlay);
   if (kiosk.screen === 'result') drawResult();
   if (kiosk.screen === 'board') drawBoard();
   if (kiosk.screen === 'attract') {
     const empty = 'Nobody yet';
     fillBoard(byId('top-mouse'), shortBoard('mouse'), { empty });
     fillBoard(byId('top-touch'), shortBoard('touch'), { empty });
+    offerCrowd();
   }
   const left = warningFor(kiosk, storage.settings.idleLimit);
   byId('warning').hidden = left === null;
@@ -348,8 +463,12 @@ writeAll(document);
 buildKeys();
 applySettings();
 byId('attract').dataset.new = 'yes';
-fitStage(stage, () => arena.resize());
+fitStage(stage, (next) => {
+  frame = next;
+  arena.fit(next);
+});
 everyFrame((seconds, now) => {
+  keepPace(seconds);
   const before = kiosk.screen;
   kiosk = advanceKiosk(kiosk, seconds * speed, {
     crowd: link.connected, idleLimit: storage.settings.idleLimit, newSeed,
@@ -362,7 +481,7 @@ everyFrame((seconds, now) => {
 
 if (query.has('test')) {
   // For the browser checks in tools/: a way to read the state, and nothing that can change it.
-  Object.defineProperty(window, 'lastToKnow', { get: () => ({ kiosk, board: storage.board, crowd: link.connected }) });
+  Object.defineProperty(window, 'lastToKnow', { get: () => ({ kiosk, frame, board: storage.board, crowd: link.connected, pixels: canvas.width * canvas.height }) });
 }
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {

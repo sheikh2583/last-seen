@@ -20,12 +20,14 @@ export function closenessAt(miss) {
 }
 
 /**
+ * Closeness times multiplier, and a flat bonus for a call that is dead on.
  * @param {number} miss px
  * @param {number} multiplier
  * @param {number} weight
  */
 export function pointsFor(miss, multiplier, weight) {
-  return Math.round(SCORING.base * closenessAt(miss) * multiplier * weight);
+  const bonus = miss <= SCORING.deadOn ? SCORING.bonus : 0;
+  return Math.round((SCORING.base * closenessAt(miss) * multiplier + bonus) * weight);
 }
 
 /**
@@ -34,10 +36,20 @@ export function pointsFor(miss, multiplier, weight) {
  */
 export function gradeFor(miss) {
   if (miss === null) return { id: 'late', word: 'Too late' };
-  if (miss <= 20) return { id: 'dead-on', word: 'Dead on' };
+  if (miss <= SCORING.deadOn) return { id: 'dead-on', word: 'Dead on' };
   if (miss <= SCORING.full) return { id: 'close', word: 'Close' };
   if (miss < SCORING.zero) return { id: 'wide', word: 'Wide' };
   return { id: 'lost', word: 'Lost them' };
+}
+
+/**
+ * Calls in a row, up to the last one, that were Close or better. For show only: it earns nothing.
+ * @param {readonly {grade: {id: GradeId}}[]} results
+ */
+export function streakOf(results) {
+  let run = 0;
+  for (const { grade } of results) run = grade.id === 'dead-on' || grade.id === 'close' ? run + 1 : 0;
+  return run;
 }
 
 /** @param {number} px */

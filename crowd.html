@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Last to Know: crowd screen</title>
   <meta name="theme-color" content="#2a1a4a">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -13,21 +13,30 @@
   <div id="window">
     <canvas id="arena" width="1920" height="1080" aria-label="The arena, seen from above"></canvas>
     <div id="big" hidden></div>
+    <div id="fuse" hidden><i></i></div>
+    <div id="finale" hidden><span data-write="Last round"></span><span data-write="Double points"></span></div>
     <div id="verdict" hidden>
       <div id="grade"></div>
-      <div id="detail"></div>
+      <div id="account"><span id="points"></span><span id="detail"></span></div>
+      <div id="streak" hidden></div>
     </div>
   </div>
   <aside id="side">
     <h1 data-write="Last to Know"></h1>
-    <h3 data-write="Mouse"></h3>
-    <ol id="top-mouse" class="board"></ol>
-    <h3 data-write="Touch"></h3>
-    <ol id="top-touch" class="board"></ol>
+    <div class="boards">
+      <div><h3 data-write="Mouse"></h3><ol id="top-mouse" class="board"></ol></div>
+      <div><h3 data-write="Touch"></h3><ol id="top-touch" class="board"></ol></div>
+    </div>
   </aside>
   <footer id="call" aria-live="polite">
-    <div id="line"></div>
-    <div id="subline"></div>
+    <div id="words">
+      <div id="line"></div>
+      <div id="subline"></div>
+    </div>
+    <div id="tally">
+      <div id="score"></div>
+      <div id="rival"></div>
+    </div>
   </footer>
 </main>
 <script type="module" src="src/app/crowd.js"></script>

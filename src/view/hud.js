@@ -1,5 +1,9 @@
+import { rivalFor } from '../core/board.js';
 import { letteringSvg } from './lettering.js';
 import { RUNNERS } from './palette.js';
+
+/** Seconds before the clouds clear when the bar changes colour. */
+export const LAST_CALL = 1;
 
 /**
  * Sets lettering on an element, and does nothing if it already says that. The plain words stay beside the drawing
@@ -68,4 +72,38 @@ export function ordinal(place) {
  */
 export function formatScore(score) {
   return String(Math.round(score)).replace(/\B(?=(\d{3})+$)/g, ',');
+}
+
+/**
+ * The score to beat next, in a few words.
+ * @param {readonly {name: string, score: number}[]} lines the board, best first
+ * @param {number} score
+ */
+export function chaseText(lines, score) {
+  if (!lines.length) return '';
+  const rival = rivalFor(lines, score);
+  if (!rival) return 'Top of the board';
+  const left = rival.score - score;
+  return `${rival.name} ${formatScore(rival.score)}: ${left ? `${formatScore(left)} to go` : 'level'}`;
+}
+
+/**
+ * The time left to call, as a bar that runs out. It is the same length whatever the round holds, so it says nothing
+ * about where anybody is.
+ * @param {import('../core/view.js').View | null} view
+ */
+export function drawFuse(view) {
+  const fuse = byId('fuse');
+  const burning = view?.phase === 'cover';
+  fuse.hidden = !burning;
+  if (!burning) return;
+  const left = view.length - view.clock;
+  fuse.classList.toggle('last', left <= LAST_CALL);
+  /** @type {HTMLElement} */ (fuse.firstElementChild).style.transform = `scaleX(${Math.max(0, left / view.length)})`;
+}
+
+/** Opens the round that counts double. @param {import('../core/view.js').View | null} view */
+export function drawFinale(view) {
+  byId('stage').classList.toggle('double', view?.weight === 2);
+  byId('finale').hidden = !(view?.weight === 2 && view.phase === 'intro');
 }

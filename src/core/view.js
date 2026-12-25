@@ -1,7 +1,7 @@
 import { KINDS, ROUNDS, SCORING, TIMING } from './config.js';
 import { runnerAt, SEEN } from './layout.js';
 import { distance, slicePath } from './path.js';
-import { multiplierAt } from './scoring.js';
+import { multiplierAt, streakOf } from './scoring.js';
 import { currentRound, phaseLength, totalScore } from './session.js';
 
 /**
@@ -30,6 +30,7 @@ import { currentRound, phaseLength, totalScore } from './session.js';
  * @property {number} points
  * @property {number} multiplier
  * @property {{id: import('./scoring.js').GradeId, word: string}} grade
+ * @property {number} streak good calls in a row, this one included
  */
 
 /**
@@ -82,6 +83,7 @@ function revealFor(state, audience) {
     points: result.points,
     multiplier: result.multiplier,
     grade: result.grade,
+    streak: streakOf(state.results),
   };
 }
 

@@ -1,4 +1,4 @@
-import { FIELD } from './config.js';
+import { COURT, FIELD } from './config.js';
 import { createLayout, runnerAt, SEEN } from './layout.js';
 import { checkName, cleanName } from './names.js';
 import { Random } from './random.js';
@@ -132,7 +132,16 @@ export function touchKiosk(kiosk) {
   return { ...kiosk, idle: 0 };
 }
 
+/** How far outside the painted court a tap still counts. */
+const REACH = 20;
+
+/** @param {import('./path.js').Point} point */
+export function onCourt({ x, y }) {
+  return x >= COURT.left - REACH && x <= COURT.right + REACH && y >= COURT.top - REACH && y <= COURT.bottom + REACH;
+}
+
 /**
+ * A tap on the score or anywhere else outside the court is not a call.
  * @param {Kiosk} kiosk
  * @param {import('./session.js').Call} call
  * @param {boolean} crowd
@@ -140,6 +149,7 @@ export function touchKiosk(kiosk) {
  */
 export function callOn(kiosk, call, crowd) {
   if (kiosk.screen !== 'play') return kiosk;
+  if (!onCourt(call)) return touchKiosk(kiosk);
   return { ...kiosk, idle: 0, session: tap(kiosk.session, call, { crowd }) };
 }
 
