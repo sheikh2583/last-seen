@@ -67,7 +67,7 @@ everyFrame((seconds, now) => {
     arena.draw(null, now);
     drawVerdict(null);
     byId('big').hidden = true;
-    say({ line: 'Waiting for the game', subline: 'Open Last Seen in another window on this computer' });
+    say({ line: 'Waiting for the game', subline: 'Open Last to Know in another window on this computer' });
     return;
   }
   state = { ...state, view: advanceView(state.view, seconds * state.speed) };

@@ -362,7 +362,7 @@ everyFrame((seconds, now) => {
 
 if (query.has('test')) {
   // For the browser checks in tools/: a way to read the state, and nothing that can change it.
-  Object.defineProperty(window, 'lastSeen', { get: () => ({ kiosk, board: storage.board, crowd: link.connected }) });
+  Object.defineProperty(window, 'lastToKnow', { get: () => ({ kiosk, board: storage.board, crowd: link.connected }) });
 }
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {

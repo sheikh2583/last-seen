@@ -116,7 +116,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Attract */
 #attract { position: absolute; inset: 0; cursor: pointer; }
-#attract h1 { position: absolute; left: 64px; top: 40px; font-size: 270px; line-height: 1; }
+#attract h1 { position: absolute; left: 66px; top: 62px; font-size: 212px; line-height: 1; }
 #attract h1 svg, #pitch svg {
   filter: drop-shadow(6px 0 0 var(--paint)) drop-shadow(-6px 0 0 var(--paint)) drop-shadow(0 6px 0 var(--paint)) drop-shadow(0 -6px 0 var(--paint));
 }
