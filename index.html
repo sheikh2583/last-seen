@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Last Seen</title>
+  <meta name="description" content="A one-minute booth game about map awareness. You see where they were. You have to know where they are.">
+  <meta name="theme-color" content="#a8d0c3">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles/game.css">
+</head>
+<body>
+<main id="stage" data-screen="attract">
+  <canvas id="arena" width="1920" height="1080" aria-label="The arena, seen from above"></canvas>
+
+  <header id="hud">
+    <div id="round"></div>
+    <div id="prompt" aria-live="polite"></div>
+    <div id="score"></div>
+  </header>
+  <div id="verdict" aria-live="polite" hidden>
+    <div id="grade"></div>
+    <div id="detail"></div>
+  </div>
+  <div id="warning" role="status" hidden></div>
+
+  <section id="attract" aria-label="Last Seen">
+    <h1 data-write="Last Seen"></h1>
+    <p id="pitch"><span data-write="You see where they were."></span><span data-write="You have to know where they are."></span><span class="how" data-write="Follow them under the clouds, then tap."></span></p>
+    <button id="play" type="button" data-write="Tap to play"></button>
+    <aside class="sign" id="today">
+      <h2 data-write="Best today"></h2>
+      <h3 data-write="Mouse"></h3>
+      <ol id="top-mouse" class="board"></ol>
+      <h3 data-write="Touch"></h3>
+      <ol id="top-touch" class="board"></ol>
+    </aside>
+  </section>
+
+  <section id="result" aria-label="Your result" hidden>
+    <div id="summary">
+      <h2 data-write="Your score"></h2>
+      <div id="total"></div>
+      <ul id="facts">
+        <li id="rank"></li>
+        <li id="best"></li>
+        <li id="average"></li>
+      </ul>
+    </div>
+    <div id="entry" class="sign">
+      <h3 id="ask"></h3>
+      <div id="name" role="status"><span></span><span></span><span></span></div>
+      <div id="keys"></div>
+      <div id="choices">
+        <button id="skip" type="button" data-write="Skip"></button>
+        <button id="save" type="button" data-write="Save"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="board" aria-label="Today's scores" hidden>
+    <div class="sign">
+      <h2 id="board-title"></h2>
+      <ol id="board-list" class="board"></ol>
+    </div>
+    <button id="next" type="button" data-write="Next player"></button>
+  </section>
+
+  <button id="staff-corner" type="button" aria-label="Hold for two seconds to open the staff panel" tabindex="-1"></button>
+</main>
+
+<dialog id="staff" aria-labelledby="staff-title">
+  <form method="dialog">
+    <header>
+      <h2 id="staff-title">Staff panel</h2>
+      <button value="close">Close</button>
+    </header>
+    <p id="staff-status"></p>
+    <div class="columns">
+      <section>
+        <h3>Screens</h3>
+        <button type="button" id="open-crowd">Open crowd screen</button>
+        <button type="button" id="full-screen">Full screen</button>
+        <h3>Sound</h3>
+        <label class="line"><input type="checkbox" id="sound"> Sound on</label>
+        <label class="line">Volume <input type="range" id="volume" min="0" max="1" step="0.05"></label>
+        <h3>When a player walks away</h3>
+        <label class="line">Start over after <input type="range" id="idle" step="5"> <output id="idle-value"></output></label>
+      </section>
+      <section>
+        <h3>Scores today</h3>
+        <ol id="staff-list"></ol>
+        <div class="line">
+          <button type="button" id="export">Export all scores</button>
+          <button type="button" id="new-day">Start a new day</button>
+        </div>
+      </section>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="src/app/player.js"></script>
+</body>
+</html>
