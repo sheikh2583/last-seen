@@ -16,7 +16,7 @@ One tap to start, one tap a round, three letters for the board, and the machine 
 |---|---|
 | ![The player's screen is still under cloud](docs/screenshots/locked.png) | ![The crowd screen already shows the runner and the gap](docs/screenshots/crowd-knows.png) |
 
-Made for the Event Mini Game category of Sky's The Limit 2026, by Cloud9 and JetBrains.
+An entry for the Event Mini Game category of the Sky's The Limit 2026 hackathon, which is run by Cloud9 and JetBrains.
 
 ## The brief, line by line
 
@@ -70,7 +70,7 @@ Every number here comes from a file in [`results/`](results), next to the comman
 |---|---|---|
 | Do the rules work? | `npm test` | 58 of 58 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
 | Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 109 messages and hundreds of frames before the lock and found nothing; the crowd was then told within 43 ms. 31 of 31 checks pass on the finished game, offline play and touch included. |
-| Does it survive a day at a booth? | `npm run soak` | 600 plays back to back, sped up, with 0 faults: every one left a clean machine for the next person. The middle frame took 10 ms and memory settled at 1.8 MB. |
+| Does it survive a day at a booth? | `npm run soak` | 600 plays back to back, sped up, with 0 faults: every one left a clean machine for the next person. Half an hour at booth speed: 0 faults, and 3 slow frames in 180,310. The middle frame took 10 ms and memory settled at 1.8 MB. |
 | Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 10% more than the best fixed delay, 11% more than always waiting and 59% more than calling at once. |
 | Do some people get an easier layout? | `npm run fairness` | Over 5,000 generated layouts, where the runners go moves the average simulated player's score by 1.2%. When the glimpse comes matters more: 8.6% with both. That part is the gamble. |
 
