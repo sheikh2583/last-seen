@@ -7,18 +7,19 @@ The claim that matters most: in Last to Know, the queue sees the answer before t
 Last to Know was designed, written, tested and documented by Claude Code, with WebStorm 2026.3 open on the project and connected through the IDE's built-in MCP server. The project's owner set the goal, chose the name and asked for it to work on phones as well as desktops. What came out:
 
 - a finished game with two live screens, on computers, tablets and phones, with no dependencies and no build step
-- 78 unit tests, 76 checks on the finished game in a real browser, and 600 plays back to back without a fault
+- 78 unit tests, 88 checks on the finished game in a real browser, and 600 plays back to back without a fault
 - nine shared run configurations, so all of it starts from WebStorm's run menu
 - a [log of every WebStorm step](docs/jetbrains-log.md), written as it happened
 
-Four kinds of claim, four things that argued back:
+Five claims, five things that argued back:
 
 | The AI said | What argued back | What it caught |
 |---|---|---|
 | "These rules are a real choice" | Simulated players hunting for a lazy way to win | Two ways to win without paying attention |
 | "This code says what it means" | WebStorm's inspections, call hierarchy and refactoring | A game that could not start while every test was green, 45 lost types, and 22 errors in the phone layout |
-| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 110 messages and 284 frames |
+| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 106 messages and 228 frames |
 | "It is ready" | Another AI with fresh eyes, told to break it, and one told to judge it | 25 faults, one of them on the very screen size the game is made for, and a crowd screen with nothing to do |
+| "It is finished" | A robot playing 600 games back to back | A letter that vanished about once in 40 names, after every other check had passed |
 
 ## 1. Simulated players found the real game
 
@@ -76,9 +77,13 @@ The review also thought like a booth. A palm resting on the touchscreen blocked 
 
 **And the name changed.** The game was built as Last Seen, until research turned up another entry with that name. The AI proposed three new ones, and on 25 December 2026 the owner chose [Last to Know](https://github.com/sheikh2583/last-to-know/commit/59980c2). The rules stayed as they were. The name now says what the game is about: the player is the last to find out.
 
-## 4. A robot stood in the queue
+## 4. A robot stood in the queue and found the last bug
 
-A robot with a real pointer played 600 games back to back at eight times normal speed, the crowd window open beside it: [no faults](results/soak.md). It taps, saves, skips, hammers the glass and walks off halfway, and after every play it looks for anything the last person left behind.
+By now every unit test and every browser check passed, and three reviews were behind us. Then a robot played hundreds of games back to back at eight times normal speed. It taps, saves, skips, hammers the glass and walks off halfway, and after every play it looks for anything the last person left behind.
+
+Now and then a name came out one letter short. The easy answer was that the robot was too fast, and part of the time it was. But with that fixed, seven names in about 300 were still short. So the AI logged every press, and there it was: when a score of 1,000 or more lands, the number swells for a third of a second, right over the letter keys. Any letter pressed in that moment was lost. It only ever happened to people with a good score.
+
+[One line fixed it](https://github.com/sheikh2583/last-to-know/commit/139c32c). A new check holds the score at its largest and tests every button, at eleven window sizes. It failed on five of them before the fix and passes on all of them now. The last run: [600 plays, no faults](results/soak.md).
 
 ## Take this with you
 

@@ -17,6 +17,16 @@ The browser check and the soak drive the finished game in Chrome with real mouse
 
 Early soaks ran the game at twenty times normal speed and reported faults: 5 in the first 600 plays, 12 in the next. They came from the robot. At that speed a round can be called for about a fifth of a second, a busy computer missed several in a row, and the game did what it should when nobody touches it: it went back to the start. A repeat with a recorder in place showed exactly that, 37.8 seconds of game time after the last touch, against a limit of 38. In a few others the robot was still hammering the glass when the name keys appeared, typed a letter, and then blamed the last player for it. The soak now runs at eight times normal speed and waits in game time. The robot also keeps its own watch: a reset is only put down to a slow computer if the robot really had been silent that long, and the report counts those separately. To check that rule, the game was broken in a copy so that calls no longer counted as touches. The soak reported 6 faults in 8 plays, as it should. The runs in `results/` were made this way.
 
+On 26 December the same soak, on the version about to be published, reported 76 faults in 551 plays, on a computer drawing much more slowly than the day before (the older version was just as slow on it). We traced them all:
+
+- Most were the robot reading the page before the next frame had been drawn. It now waits two frames.
+- Some were its first letter landing in the 0.45 seconds when a new screen ignores presses, which it does so that a stray tap counts for nothing. The robot now waits for the screen to say it is ready.
+- Two were the game. Save pressed in the instant before its button lit up was lost. And a score of 1,000 or more covered some of the letter keys for a third of a second as it landed, so a letter pressed then was lost: 7 names in the next 600 plays. Both are fixed, and each has a browser check of its own.
+
+The first 600 plays after that had one fault: a robot hammering the glass ended with no name typed. The likely cause is its last blow landing on Skip after the computer stalled, in which case the game did as it was told. We could make that happen on purpose, 5 times in 120 plays with every blow aimed at Skip, but did not record it in the act. The soak now notes which buttons were pressed. The next 600 plays, the run in `results/soak.md`, had no faults, so that one stays unproven.
+
+Those runs drew ten games at once at eight times normal speed on integrated graphics, so a third of their frames took over 50 ms. They show that the game stays correct on a computer that cannot keep up. How smooth it is at a booth is what `results/soak-booth-speed.md` is for.
+
 ## The crowd screen
 
 The claim that the crowd cannot see the answer early is checked three ways: a unit test on what `viewFor` returns, a test that the crowd window's code cannot import anything that knows more, and the robot reading both the messages and the pixels of the finished game. To check the last of these, an old bug was put back on purpose. With it, a glimpse bared 88% of the court and the check failed. Without it, 2%.
