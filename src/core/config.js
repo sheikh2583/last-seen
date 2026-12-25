@@ -1,0 +1,68 @@
+/**
+ * Every tunable number in the game. Distances are stage pixels, times are seconds.
+ * The reasons behind changed values are in docs/design.md.
+ */
+
+export const STAGE = Object.freeze({ width: 1920, height: 1080 });
+
+/** Players see metres. 20 px a metre makes 200 px/s a 10 m/s sprint. */
+export const PX_PER_METRE = 20;
+
+/** Runners stay inside this box, clear of the bar along the top. */
+export const FIELD = Object.freeze({ left: 80, right: 1840, top: 200, bottom: 1010 });
+
+export const TIMING = Object.freeze({
+  intro: 1.3,
+  watch: 2,
+  closing: 0.5,
+  /** How long the crowd knows the answer and the player does not. */
+  hold: 1.5,
+  /** The same wait when no crowd window is open. */
+  holdAlone: 0.45,
+  reveal: 3,
+  glimpse: 0.3,
+});
+
+export const SCORING = Object.freeze({
+  full: 60,
+  zero: 120,
+  base: 100,
+  multiplierStart: 1,
+  multiplierEnd: 3,
+  /** Seconds to climb from start to end. A glimpse starts the climb again. */
+  multiplierTime: 2.5,
+});
+
+/** When the clouds may part, in seconds after they close. A late one is the price of holding out too long. */
+export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1, latest: 4.1 });
+
+/**
+ * @typedef {object} RoundSpec
+ * @property {string} hint one line shown as the round opens
+ * @property {number} speed
+ * @property {number} cover seconds under cloud
+ * @property {number} runners
+ * @property {boolean} turn lanes bend at a tower
+ * @property {boolean} glimpse the clouds part once
+ * @property {number} weight multiplies the points
+ */
+
+/** Each round changes one thing. @type {readonly RoundSpec[]} */
+export const ROUNDS = Object.freeze([
+  { hint: 'Tap where the runner is now', speed: 160, cover: 4, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'Faster', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'The clouds part once, but looking costs your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
+  { hint: 'Runners turn at towers', speed: 190, cover: 4.5, runners: 1, turn: true, glimpse: true, weight: 1 },
+  { hint: 'Two runners. You find out which one later', speed: 180, cover: 4.5, runners: 2, turn: true, glimpse: true, weight: 1 },
+  { hint: 'Three runners, double points', speed: 160, cover: 4.5, runners: 3, turn: true, glimpse: true, weight: 2 },
+]);
+
+/** Speeds vary this much either way, so the pace has to be read, not remembered. */
+export const SPEED_JITTER = 0.08;
+
+/** The order fixes which kind is which everywhere: art, names and keyboard. */
+export const KINDS = Object.freeze([
+  Object.freeze({ id: 'circle', name: 'blue circle' }),
+  Object.freeze({ id: 'triangle', name: 'orange triangle' }),
+  Object.freeze({ id: 'square', name: 'green square' }),
+]);

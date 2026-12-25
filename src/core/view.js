@@ -1,0 +1,188 @@
+import { KINDS, ROUNDS, TIMING } from './config.js';
+import { runnerAt, SEEN } from './layout.js';
+import { distance, slicePath } from './path.js';
+import { multiplierAt } from './scoring.js';
+import { currentRound, phaseLength, totalScore } from './session.js';
+
+/**
+ * What one screen is allowed to know. Both windows draw from a view and from nothing else, and a view is
+ * the only thing about a round that is ever sent to the crowd window. If a fact is not in here, no
+ * drawing bug can leak it.
+ */
+
+/** @typedef {'player' | 'crowd'} Audience */
+
+/** @typedef {import('./path.js').Point} Point */
+
+/**
+ * @typedef {{kind: number, path: Point[], speed: number, since: number}} VisibleRunner
+ * Position is `speed * (clock - since)` along `path`. The path stops where sight of the runner stops.
+ */
+
+/**
+ * @typedef {object} RevealView
+ * @property {number} clock seconds since this screen learned the answer
+ * @property {number} target kind of the named runner
+ * @property {Point | null} call
+ * @property {Point} truth
+ * @property {{kind: number, trail: Point[]}[]} runners each trail runs from the last sighting to the moment of the call
+ * @property {number | null} miss
+ * @property {number} points
+ * @property {number} multiplier
+ * @property {{id: import('./scoring.js').GradeId, word: string}} grade
+ */
+
+/**
+ * @typedef {object} View
+ * @property {number} round
+ * @property {number} rounds
+ * @property {string} hint
+ * @property {number} weight
+ * @property {import('./session.js').Phase} phase
+ * @property {number} clock
+ * @property {number} length seconds the phase lasts
+ * @property {number} score
+ * @property {number | null} target kind to call, once the clouds have closed
+ * @property {Point[]} towers
+ * @property {Point[][]} lanes
+ * @property {VisibleRunner[]} runners
+ * @property {{at: Point, since: number, length: number} | null} gap the hole in the clouds, while it is open
+ * @property {number | null} multiplier
+ * @property {Point | null} call where the call was made, once it is locked
+ * @property {RevealView | null} reveal
+ */
+
+/** Radius of the hole a glimpse opens. */
+export const GAP_RADIUS = 170;
+
+/**
+ * @param {import('./session.js').Session} state
+ * @param {Audience} audience
+ * @returns {RevealView | null}
+ */
+function revealFor(state, audience) {
+  const holding = state.phase === 'hold';
+  if (state.phase !== 'reveal' && !(holding && audience === 'crowd')) return null;
+  const round = currentRound(state);
+  const result = state.results[state.round];
+  return {
+    clock: state.clock + (audience === 'crowd' && !holding ? state.holdFor : 0),
+    target: round.runners[round.target].kind,
+    call: result.call && { x: result.call.x, y: result.call.y },
+    truth: result.truth,
+    runners: round.runners.map((runner) => ({
+      kind: runner.kind,
+      trail: slicePath(
+        runner.lane,
+        runner.start + runner.speed * SEEN,
+        runner.start + runner.speed * (SEEN + result.held),
+      ),
+    })),
+    miss: result.miss,
+    points: result.points,
+    multiplier: result.multiplier,
+    grade: result.grade,
+  };
+}
+
+/**
+ * @param {import('./session.js').Session} state
+ * @returns {Pick<View, 'runners' | 'gap'>}
+ */
+function sightings(state) {
+  const { runners, target, glimpseAt } = currentRound(state);
+  if (state.phase === 'intro') {
+    return {
+      gap: null,
+      runners: runners.map((runner) => ({
+        kind: runner.kind, path: slicePath(runner.lane, runner.start, runner.start + 1), speed: 0, since: 0,
+      })),
+    };
+  }
+  if (state.phase === 'watch' || state.phase === 'closing') {
+    return {
+      gap: null,
+      runners: runners.map((runner) => ({
+        kind: runner.kind,
+        path: slicePath(runner.lane, runner.start, runner.start + runner.speed * SEEN),
+        speed: runner.speed,
+        since: state.phase === 'watch' ? 0 : -TIMING.watch,
+      })),
+    };
+  }
+  const open = state.phase === 'cover' && glimpseAt !== null
+    && state.clock >= glimpseAt && state.clock < glimpseAt + TIMING.glimpse;
+  if (!open || glimpseAt === null) return { gap: null, runners: [] };
+
+  const middle = SEEN + glimpseAt + TIMING.glimpse / 2;
+  const at = runnerAt(runners[target], middle);
+  return {
+    gap: { at, since: glimpseAt, length: TIMING.glimpse },
+    runners: runners
+      .filter((runner) => distance(runnerAt(runner, middle), at) < GAP_RADIUS + 60)
+      .map((runner) => ({
+        kind: runner.kind,
+        path: slicePath(
+          runner.lane,
+          runner.start + runner.speed * (SEEN + glimpseAt),
+          runner.start + runner.speed * (SEEN + glimpseAt + TIMING.glimpse),
+        ),
+        speed: runner.speed,
+        since: glimpseAt,
+      })),
+  };
+}
+
+/**
+ * @param {import('./session.js').Session} state
+ * @param {Audience} audience
+ * @returns {View}
+ */
+export function viewFor(state, audience) {
+  const round = currentRound(state);
+  const { spec } = round;
+  const locked = state.phase === 'hold' || state.phase === 'reveal';
+  const reveal = revealFor(state, audience);
+  const { runners, gap } = sightings(state);
+  const clear = ['intro', 'watch', 'closing'].includes(state.phase) || reveal !== null || gap !== null;
+  const known = locked && !reveal ? state.results.slice(0, -1) : state.results;
+
+  return {
+    round: state.round,
+    rounds: ROUNDS.length,
+    hint: spec.hint,
+    weight: spec.weight,
+    phase: state.phase,
+    clock: state.clock,
+    length: state.phase === 'done' ? 0 : phaseLength(state),
+    score: totalScore(known),
+    target: state.phase === 'cover' || locked ? round.runners[round.target].kind : null,
+    towers: round.runners.flatMap((runner) => (runner.tower ? [runner.tower] : [])),
+    lanes: clear ? round.runners.map((runner) => runner.lane) : [],
+    runners,
+    gap,
+    multiplier: state.phase === 'cover'
+      ? multiplierAt(state.clock, round.glimpseAt)
+      : locked ? state.results[state.round].multiplier : null,
+    call: locked ? pointOf(state.results[state.round].call) : null,
+    reveal,
+  };
+}
+
+/**
+ * @param {import('./session.js').Call | null} call
+ * @returns {Point | null}
+ */
+function pointOf(call) {
+  return call && { x: call.x, y: call.y };
+}
+
+/** Changes whenever a screen learns something new, so the link knows when to send. @param {View} view */
+export function viewKey(view) {
+  return `${view.round}/${view.phase}/${view.gap ? 'gap' : ''}/${view.reveal ? 'reveal' : ''}`;
+}
+
+/** @param {number} kind */
+export function kindName(kind) {
+  return KINDS[kind].name;
+}

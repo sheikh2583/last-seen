@@ -1,0 +1,72 @@
+{
+  "layouts": 5000,
+  "plays": 200,
+  "results": [
+    {
+      "name": "beginner",
+      "sameGlimpses": true,
+      "mean": 1050,
+      "luckOfTheLayout": 14,
+      "share": 0.013,
+      "playToPlay": 352,
+      "shareOfVariance": 0.002,
+      "p5": 1004,
+      "p95": 1097
+    },
+    {
+      "name": "average",
+      "sameGlimpses": true,
+      "mean": 1545,
+      "luckOfTheLayout": 18,
+      "share": 0.012,
+      "playToPlay": 278,
+      "shareOfVariance": 0.004,
+      "p5": 1502,
+      "p95": 1591
+    },
+    {
+      "name": "sharp",
+      "sameGlimpses": true,
+      "mean": 1889,
+      "luckOfTheLayout": 13,
+      "share": 0.007,
+      "playToPlay": 100,
+      "shareOfVariance": 0.016,
+      "p5": 1865,
+      "p95": 1912
+    },
+    {
+      "name": "beginner",
+      "sameGlimpses": false,
+      "mean": 1021,
+      "luckOfTheLayout": 106,
+      "share": 0.104,
+      "playToPlay": 326,
+      "shareOfVariance": 0.096,
+      "p5": 792,
+      "p95": 1175
+    },
+    {
+      "name": "average",
+      "sameGlimpses": false,
+      "mean": 1474,
+      "luckOfTheLayout": 127,
+      "share": 0.086,
+      "playToPlay": 263,
+      "shareOfVariance": 0.188,
+      "p5": 1241,
+      "p95": 1634
+    },
+    {
+      "name": "sharp",
+      "sameGlimpses": false,
+      "mean": 1830,
+      "luckOfTheLayout": 132,
+      "share": 0.072,
+      "playToPlay": 98,
+      "shareOfVariance": 0.644,
+      "p5": 1574,
+      "p95": 1985
+    }
+  ]
+}

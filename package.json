@@ -1,0 +1,20 @@
+{
+  "name": "last-seen",
+  "version": "1.0.0",
+  "description": "A 90-second booth game about map awareness. You see where they were. You have to know where they are.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test test/*.test.js",
+    "fairness": "node sim/fairness.js",
+    "policy": "node sim/policy.js",
+    "browser": "node tools/browser-check.js",
+    "soak": "node tools/soak.js",
+    "build": "node tools/build-pages.js"
+  }
+}
