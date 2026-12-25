@@ -28,7 +28,7 @@ We also wanted it to use the habit competitive players rely on all match: glance
 
 Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. **Tap where they are now.** A multiplier climbs while you wait, so a late call is worth more if it is still close. From round 3 the clouds part once, at a moment you cannot predict, and looking sends your multiplier back to 1×. Call now, or hold your nerve? Six rounds, about a minute, one tap each.
 
-**The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares, and it says "Shout a square". The moment the player's call is locked, the crowd's screen clears: "It was in E2". The player finds out a second and a half later. Those are the best seconds in the game: everybody knows except you.
+**The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares, and it says "Shout a spot, like D2". The moment the player's call is locked, the crowd's screen clears: "It was in A2". The player finds out a second and a half later. Those are the best seconds in the game: everybody knows except you.
 
 Then a score, three letters, separate boards for mouse and touch, and the next person is up.
 
@@ -44,9 +44,9 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 ## How we know it holds up
 
 - **600 plays back to back, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, at eight times normal speed. After every play the machine was clean for the next person, and memory settled at 1.8 MB.
-- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 38 milliseconds.
+- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 31 milliseconds.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
-- **71 unit tests and 71 checks on the finished game**, all passing: offline play, touch, and whole plays at ten window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
+- **77 unit tests and 76 checks on the finished game**, all passing: offline play, touch, and whole plays at eleven window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
 
 ## How we built it
 

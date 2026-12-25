@@ -15,6 +15,7 @@ export function drawVerdict(view, court) {
   const verdict = byId('verdict');
   if (!view || !reveal || reveal.clock < REVEAL.verdict) {
     verdict.hidden = true;
+    delete verdict.dataset.placed;
     return;
   }
   verdict.hidden = false;

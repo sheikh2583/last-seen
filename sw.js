@@ -34,6 +34,7 @@ const FILES = [
   'src/view/frame.js',
   'src/view/hud.js',
   'src/view/lettering.js',
+  'src/view/pace.js',
   'src/view/palette.js',
   'src/view/stage.js',
   'src/view/verdict.js',

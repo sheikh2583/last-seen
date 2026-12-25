@@ -111,15 +111,17 @@ Simulated players are assumptions, not people. They are good for finding rules t
 | Glimpse times | Any time | One from each quarter of the window, in shuffled order | Players who drew four early glimpses had a different game from players who drew four late ones. |
 | Order of difficulty | Turn before glimpse | Glimpse in round 3, turn in round 4 | The rules said both "from round 3 there is a glimpse" and "speed, a turn, a glimpse". This order keeps the first and still changes one thing a round. |
 | Turns "at walls" | Walls | Towers that stand above the clouds | The player keeps one landmark to steer by, and can see beforehand where a runner will turn. |
-| Crowd's own call | Point and argue | 18 squares, A to F by 1 to 3. "Shout a square", then "It was in E2" | A review pointed out that the crowd had nothing of its own to do before the reveal. The squares cost the player nothing and give nothing away. |
+| Crowd's own call | Point and argue | 18 squares, A to F by 1 to 3. "Shout a spot, like D2", then "It was in A2" | A review pointed out that the crowd had nothing of its own to do before the reveal. The squares cost the player nothing and give nothing away. |
 | Dead on | Same points as close | 50 more, before doubling | Within 1 m now stands out. Simulated again: judging each call still wins, by 2% for beginners, 9% for the average player and 10% for sharp ones over the best fixed delay (3%, 10% and 12% before). |
 | Deadline | Hidden | A thin bar on both screens; it changes colour and ticks in the last second | People should lose to the clouds, not to a clock they could not see. |
 | Tapping too early, or off the court | Ignored | "Wait for the clouds"; taps off the court still do nothing | A tap without an answer looks like a broken screen. |
 | A score to chase | Only on the boards | "ADA 984: 247 to go" on both screens | Gives the crowd something to follow from the first round. |
+| Buttons | Pressed by a click | Pressed by the finger that lands and lifts on them | A browser sends no click while a palm rests on the screen. |
+| A hidden crowd window | Counted as a crowd | Does not count | With one monitor it slips behind the game, and the player would wait for nobody. |
 | Runs of good calls | Not shown | "2 in a row", for show only | It rewards a good spell without changing the scoring that was simulated. |
 | Last round | Like the others | Opens with its own card, and the final score counts up | A minute-long game needs an ending people notice from the back of the queue. |
 | Phones | Landscape, tablet or larger | Any shape. Upright, the court turns a quarter and the words stay level; on its side, bigger keys. Turning the phone does not disturb the round | Asked for by the owner on 25 December. Distances are the same on every shape, so the scores compare. |
-| Slow devices | Not covered | If frames stay slow for a second, the court is drawn with fewer pixels | A phone has a sharper screen and less to draw it with. |
+| Slow devices | Not covered | If frames stay slow for a second, the court is drawn with fewer pixels; if that does not help, the sharp picture comes back | A phone has a sharper screen and less to draw it with. |
 | Mixed mouse and touch | Not covered | One mouse call puts the play on the mouse board | Otherwise finishing with a finger would be a way onto the easier board. |
 
 The policy test also set a bar for itself: judging must beat every simple rule by more than three standard errors. The fairness test holds the generated paths to 8%. With glimpse times left free as well, the spread between layouts is wider, up to about 10% for a simulated beginner. That part is the bet: the clouds part just before you were going to call. `results/fairness.md` reports both.

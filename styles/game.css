@@ -164,7 +164,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #account .lettering { flex-wrap: nowrap; }
 #points { color: var(--tower); font-size: 1.25em; }
 #streak { padding: 10px 26px; font-size: 54px; white-space: nowrap; background: var(--paint); box-shadow: calc(12px * var(--sun)) 8px 0 var(--cast); animation: land .3s .12s cubic-bezier(.2, 1.6, .4, 1) backwards; }
-[data-grade="dead-on"] #grade { padding: 26px 44px 14px; font-size: 220px; background: var(--tower); box-shadow: calc(26px * var(--sun)) 18px 0 var(--cast); animation: slam .5s cubic-bezier(.2, 1.5, .4, 1); }
+[data-grade="dead-on"] #grade { padding: 22px 40px 10px; font-size: 200px; background: var(--tower); box-shadow: calc(26px * var(--sun)) 18px 0 var(--cast); animation: slam .5s cubic-bezier(.2, 1.5, .4, 1); }
 [data-grade="dead-on"] #grade svg { filter: none; }
 [data-grade="close"] #grade { animation: land .28s cubic-bezier(.2, 1.6, .4, 1); }
 [data-grade="wide"] #grade { font-size: 112px; color: #6b5a92; }
@@ -229,7 +229,7 @@ h2 { font-size: 66px; line-height: 1; }
 #stage h3 { font-size: 40px; line-height: 1; color: var(--tower); margin: 30px 0 12px; }
 
 .board { display: grid; gap: 6px; }
-.board li { display: grid; grid-template-columns: 1.4em 1fr auto; align-items: center; font-size: 56px; line-height: 1.1; padding: 3px 10px; }
+.board li { display: grid; grid-template-columns: 1.1em 1fr auto; gap: 14px; align-items: center; font-size: 52px; line-height: 1.1; padding: 3px 10px; }
 .board .place { opacity: .6; font-size: .8em; }
 #stage .boards h3 { margin-top: 30px; }
 .board .mine { background: var(--tower); color: var(--ink); }
@@ -275,7 +275,7 @@ h2 { font-size: 66px; line-height: 1; }
 .crowd { background: var(--ink); }
 .crowd #window { position: absolute; left: 0; top: 0; width: 1456px; height: 819px; overflow: hidden; }
 .crowd #grade { font-size: 130px; }
-.crowd [data-grade="dead-on"] #grade { font-size: 170px; }
+.crowd [data-grade="dead-on"] #grade { padding: 18px 32px 8px; font-size: 130px; }
 .crowd [data-grade="wide"] #grade, .crowd [data-grade="lost"] #grade, .crowd [data-grade="late"] #grade { font-size: 92px; }
 .crowd #account, .crowd #streak { font-size: 44px; }
 .crowd #fuse { left: 30px; right: 30px; top: 50px; height: 16px; }
@@ -355,12 +355,26 @@ h2 { font-size: 66px; line-height: 1; }
 [data-layout="tall"] #choices button { height: 150px; font-size: 84px; }
 [data-layout="tall"] #board h2 { font-size: 72px; }
 [data-layout="tall"] #next { padding: 44px 90px 36px; font-size: 110px; }
+/* An upright tablet with the browser's bars, or an unfolded phone: hardly taller than wide. */
+[data-layout="tall"].squat #watch-note, [data-layout="tall"].squat .boards li:nth-child(n+4) { display: none; }
+[data-layout="tall"].squat #pitch { font-size: 50px; }
+[data-layout="tall"].squat #pitch .how { font-size: 44px; }
+[data-layout="tall"].squat #play { padding: 30px 0 22px; font-size: 116px; }
+[data-layout="tall"].squat #today { padding: 26px 40px 20px; }
+[data-layout="tall"].squat .boards { min-height: 0; }
+[data-layout="tall"].squat #entry { padding: 26px 30px; }
+[data-layout="tall"].squat #name { margin-bottom: 20px; }
+[data-layout="tall"].squat #name > span { width: 116px; height: 116px; font-size: 116px; }
+[data-layout="tall"].squat #keys button { height: 122px; font-size: 72px; }
+[data-layout="tall"].squat #choices button { height: 124px; }
+[data-layout="tall"].squat #board .board li { font-size: 60px; }
 [data-layout="tall"] #staff-corner { width: 150px; height: 150px; }
 
 /* A phone on its side: the full width of the screen, and keys a thumb can hit. */
 [data-layout="low"] #hud { height: 140px; padding: 0 calc(var(--in-right) + 44px) 0 calc(var(--in-left) + 44px); }
 [data-layout="low"] #fuse { left: calc(var(--in-left) + 40px); right: calc(var(--in-right) + 40px); top: 134px; height: 16px; }
-[data-layout="low"] #rival { font-size: 40px; }
+[data-layout="low"] #score { font-size: 86px; }
+[data-layout="low"] #rival { font-size: 36px; }
 [data-layout="low"] #attract h1 { left: calc(var(--in-left) + 66px); }
 [data-layout="low"] :is(#pitch, #play) { left: calc(var(--in-left) + 72px); }
 [data-layout="low"] #watch-note { left: calc(var(--in-left) + 940px); right: calc(var(--in-right) + 540px); width: auto; font-size: 46px; }
@@ -395,7 +409,8 @@ h2 { font-size: 66px; line-height: 1; }
 .crowd [data-layout="tall"] #subline { font-size: 58px; }
 .crowd [data-layout="tall"] :is(#account, #streak) { font-size: 36px; }
 .crowd [data-layout="tall"] #grade { font-size: 100px; }
-.crowd [data-layout="tall"] [data-grade="dead-on"] #grade { font-size: 124px; }
+.crowd [data-layout="tall"] [data-grade="dead-on"] #grade { padding: 12px 24px 4px; font-size: 96px; }
+.crowd [data-layout="tall"] #verdict { gap: 8px; }
 .crowd [data-layout="tall"] #finale { font-size: 96px; }
 .crowd [data-layout="tall"] #fuse { left: 22px; right: 22px; top: 34px; }
 

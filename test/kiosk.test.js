@@ -38,6 +38,7 @@ function toResult() {
 function assertFresh(kiosk) {
   const { session, demo, ...rest } = kiosk;
   assert.deepEqual(rest, {
+    hand: 'mouse',
     screen: 'attract', idle: 0, shown: 0, name: '', refused: false, summary: null, saved: null,
   });
   assert.ok(demo);
@@ -189,4 +190,14 @@ test('a tap on the score bar is not a call, and one on the court still is', () =
   assert.equal(callOn(onScore, call, true).session.phase, 'hold');
   assert.ok(onCourt({ x: 40, y: 160 }) && onCourt({ x: 1880, y: 1050 }));
   assert.ok(!onCourt({ x: 900, y: 130 }) && !onCourt({ x: 900, y: 1090 }));
+});
+
+test('a play without a single call goes on the board of whatever started it', () => {
+  for (const hand of /** @type {const} */ (['mouse', 'touch'])) {
+    let kiosk = startPlay(9, hand);
+    for (let i = 0; i < 900 && kiosk.screen === 'play'; i++) kiosk = run(touchKiosk(kiosk), 0.1);
+    assert.equal(kiosk.screen, 'result');
+    assert.equal(kiosk.summary?.score, 0);
+    assert.equal(kiosk.summary?.pointer, hand);
+  }
 });

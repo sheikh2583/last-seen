@@ -6,7 +6,7 @@ You tap where a hidden runner is. Everyone behind you has already seen whether y
 
 A one-minute booth game about map awareness, for one player and the whole line behind them. Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. The player taps where they are now; the longer they wait, the more the call is worth, if it is still close.
 
-**The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares: "Shout a square". The moment the player's call is locked, the crowd's screen clears: "It was in E2". The player finds out a second and a half later, from the faces behind them or from the screen.
+**The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares: "Shout a spot, like D2". The moment the player's call is locked, the crowd's screen clears: "It was in A2". The player finds out a second and a half later, from the faces behind them or from the screen.
 
 One tap to start, one tap a round, three letters for the board, and the machine is ready for the next person by itself. No Wi-Fi, no accounts, nothing to install.
 
@@ -75,9 +75,9 @@ Every number here comes from a file in [`results/`](results), next to the comman
 
 | Question | Command | Answer |
 |---|---|---|
-| Do the rules work? | `npm test` | 71 of 71 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
-| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 106 messages and 396 frames before the lock and found nothing; the crowd was then told within 38 ms. |
-| Does it work on my screen? | `npm run browser` | The same robot played it to the end at ten window sizes, from a 360 × 560 phone to 1920 × 1080, and turned the screen in the middle of a round. Nothing was cut off and no button was under 44 pixels. All 71 checks pass, offline play and touch included. |
+| Do the rules work? | `npm test` | 77 of 77 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
+| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 104 messages and 232 frames before the lock and found nothing; the crowd was then told within 31 ms. |
+| Does it work on my screen? | `npm run browser` | The same robot played it to the end at eleven window sizes, from a 360 × 560 phone to 1920 × 1080, and turned the screen in the middle of a round. Nothing was cut off and no button was under 44 pixels. All 76 checks pass, offline play and touch included. |
 | Does it survive a day at a booth? | `npm run soak` | 600 plays back to back, sped up, with 0 faults: every one left a clean machine for the next person. Half an hour at booth speed: 0 faults, and 3 slow frames in 180,310. The middle frame took 10 ms and memory settled at 1.8 MB. (Recorded on the build of 25 December. It is being run again on this one.) |
 | Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 9% more than the best fixed delay, 9% more than always waiting and 53% more than calling at once. |
 | Do some people get an easier layout? | `npm run fairness` | Over 5,000 generated layouts, where the runners go moves the average simulated player's score by 1.2%. When the glimpse comes matters more: 8.5% with both. That part is the gamble. |

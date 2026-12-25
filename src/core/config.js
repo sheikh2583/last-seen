@@ -57,7 +57,7 @@ export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1, latest: 4.1 });
 export const ROUNDS = Object.freeze([
   { hint: 'Keep track of the runner', speed: 160, cover: 4, runners: 1, turn: false, glimpse: false, weight: 1 },
   { hint: 'Faster. Waiting pays more', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { hint: 'The clouds may part. That resets your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
+  { hint: 'A glimpse resets your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
   { hint: 'Runners turn at towers', speed: 190, cover: 4.5, runners: 1, turn: true, glimpse: true, weight: 1 },
   { hint: 'Watch both. We ask for one', speed: 180, cover: 4.5, runners: 2, turn: true, glimpse: true, weight: 1 },
   { hint: 'Three runners, double points', speed: 160, cover: 4.5, runners: 3, turn: true, glimpse: true, weight: 2 },

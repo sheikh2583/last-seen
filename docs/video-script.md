@@ -9,7 +9,7 @@ No music unless it is original or clearly licensed: the game's own sounds are en
 | Time | On screen | Voice |
 |---|---|---|
 | 0:00–0:15 | Both screens side by side. A call is locked in on the left. The crowd screen clears at once and shows the gap. A beat. Then the player's screen clears. | "Everyone behind me already knows how close that was. I don't. This is Last to Know." |
-| 0:15–0:30 | Attract screen. One tap. Round 1 starts. The crowd screen shows the squares: "Shout a square". | "I tap where a hidden runner is. The queue has its own screen, under the same clouds, and calls a square first. One tap to start, one tap a round, about a minute a play." |
+| 0:15–0:30 | Attract screen. One tap. Round 1 starts. The crowd screen shows the squares: "Shout a spot, like D2". | "I tap where a hidden runner is. The queue has its own screen, under the same clouds, and calls a square first. One tap to start, one tap a round, about a minute a play." |
 | 0:30–0:55 | Round 1 or 2 in full: runner, clouds, multiplier climbing, call, replay. | "Runners cross the court. Clouds close, but they keep moving. The longer I wait, the more the call is worth, if it's close." |
 | 0:55–1:15 | Round 3 or 4. A glimpse opens. The multiplier drops to 1. | "Sometimes the clouds part. Looking resets the multiplier. So: call now, or wait for a glimpse that might not help?" |
 | 1:15–1:30 | Round 6, three runners. Final score, three letters, the board on both screens. | "It ends with three runners at once. Then a score, three letters, and the next person's turn. If you walk off, it resets itself." |

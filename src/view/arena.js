@@ -18,7 +18,7 @@ const PLAIN_SHEET = { width: STAGE.width, height: STAGE.height, court: PLAIN, cl
 /** The most pixels ever drawn: a full 1920 x 1080 screen's worth. */
 const MOST_PIXELS = STAGE.width * STAGE.height;
 /** Each step down draws fewer pixels, for a device that cannot keep up. */
-const SHARPNESS = [1, 0.75, 0.55];
+export const SHARPNESS = [1, 0.75, 0.55];
 
 /** Beats of the reveal, in seconds since the screen learned the answer. */
 export const REVEAL = Object.freeze({ clear: 0.45, runFrom: 0.35, runTo: 1.15, line: 1.45, verdict: 1.5 });
@@ -113,10 +113,10 @@ export class Arena {
     }
   }
 
-  /** Draws fewer pixels from now on. */
-  ease() {
-    if (this.sharpness + 1 >= SHARPNESS.length) return;
-    this.sharpness++;
+  /** @param {number} level how coarsely to draw, 0 being the finest */
+  drawAt(level) {
+    if (level === this.sharpness) return;
+    this.sharpness = level;
     this.resize();
   }
 

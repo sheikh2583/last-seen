@@ -73,10 +73,13 @@ export class CrowdLink {
       onState(data);
     });
     this.channel.postMessage({ type: 'hello' });
+    document.addEventListener('visibilitychange', () => this.answer());
     setInterval(() => (this.connected ? this.answer() : this.channel.postMessage({ type: 'hello' })), 700);
   }
 
+  /** A window nobody can see, minimised or behind another, is not a crowd. */
   answer() {
+    if (document.hidden) return;
     this.channel.postMessage({ type: 'here', following: this.following });
   }
 

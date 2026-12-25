@@ -21,13 +21,16 @@ Early soaks ran the game at twenty times normal speed and reported faults: 5 in 
 
 The claim that the crowd cannot see the answer early is checked three ways: a unit test on what `viewFor` returns, a test that the crowd window's code cannot import anything that knows more, and the robot reading both the messages and the pixels of the finished game. To check the last of these, an old bug was put back on purpose. With it, a glimpse bared 88% of the court and the check failed. Without it, 2%.
 
-The square the crowd is told ("It was in E2") is worked out in the crowd window from the revealed position. Nothing about it is sent before the lock.
+The square the crowd is told ("It was in A2") is worked out in the crowd window from the revealed position. Nothing about it is sent before the lock.
 
 ## Known and left
 
-- On the name screen, a palm resting on the glass can stop the letter keys from answering until it is lifted. During a round it cannot.
 - Sound has not been checked on an iPad.
 - Phones were checked as window sizes in Chrome on a computer, with touch events, not on real phones. That includes the notch: the layout leaves room for one, but no real one has been tried.
+
+## The reviews
+
+Three AI reviews looked at the game without knowing how it was made. The first found 13 faults, the second scored it as a judge would and asked for 13 changes, and the third was told to break what those changes had added. It found twelve things. Among them were a warning sound that ran through the whole round instead of the last second, and letter keys that stopped working while a palm rested on the glass. Some upright tablets cut off the Save button, and the picture stayed blurred on a screen showing 30 frames a second. All twelve were fixed before the final runs. What it tried and could not break: across 111 messages, mostly from round 1, nothing sent to the crowd window gave the answer away.
 
 ## What we do not say
 

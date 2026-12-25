@@ -7,7 +7,7 @@ The claim that matters most: in Last to Know, the queue sees the answer before t
 Last to Know was designed, written, tested and documented by Claude Code, with WebStorm 2026.3 open on the project and connected through the IDE's built-in MCP server. The project's owner set the goal, chose the name and asked for it to work on phones as well as desktops. What came out:
 
 - a finished game with two live screens, on computers, tablets and phones, with no dependencies and no build step
-- 71 unit tests, 71 checks on the finished game in a real browser, and 600 plays back to back without a fault
+- 77 unit tests, 76 checks on the finished game in a real browser, and 600 plays back to back without a fault
 - nine shared run configurations, so all of it starts from WebStorm's run menu
 - a [log of every WebStorm step](docs/jetbrains-log.md), written as it happened
 
@@ -17,8 +17,8 @@ Four kinds of claim, four things that argued back:
 |---|---|---|
 | "These rules are a real choice" | Simulated players hunting for a lazy way to win | Two ways to win without paying attention |
 | "This code says what it means" | WebStorm's inspections, call hierarchy and refactoring | A game that could not start while every test was green, 45 lost types, and 22 errors in the phone layout |
-| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 106 messages and 396 frames |
-| "It is ready" | Another AI with fresh eyes, told to break it, and one told to judge it | 13 faults, one of them on the very screen size the game is made for, and a crowd screen with nothing to do |
+| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 104 messages and 232 frames |
+| "It is ready" | Another AI with fresh eyes, told to break it, and one told to judge it | 25 faults, one of them on the very screen size the game is made for, and a crowd screen with nothing to do |
 
 ## 1. Simulated players found the real game
 
@@ -48,7 +48,7 @@ function drawBoard() {
 
 **Types that were not there.** After the core was written, every test passed. WebStorm returned 81 findings, 45 of them the same: the IDE reads one `@param` a line, the AI had written several, and every parameter after the first had silently lost its type. Fixing that habit cut the list to 18 and switched on type checking that had been doing nothing.
 
-**A phone layout resting on nothing.** When the phone layout was finished, all 71 unit tests and all 71 browser checks passed. WebStorm's inspection of the whole project returned 22 errors: the room left for a phone's notch used values that no stylesheet defined, only a script. If the script were ever late, the rules would be thrown away. [One fix](https://github.com/sheikh2583/last-to-know/commit/d5e5027) gave them a value from the start, and the errors in the project went to none.
+**A phone layout resting on nothing.** When the phone layout was finished, all 71 unit tests and all 71 browser checks of the time passed. WebStorm's inspection of the whole project returned 22 errors: the room left for a phone's notch used values that no stylesheet defined, only a script. If the script were ever late, the rules would be thrown away. [One fix](https://github.com/sheikh2583/last-to-know/commit/d5e5027) gave them a value from the start, and the errors in the project went to none.
 
 | Before: 22 errors | After: none |
 |---|---|
@@ -70,7 +70,9 @@ Then we checked the check. The robot now measures how much bare court a glimpse 
 
 The review also thought like a booth. A palm resting on the touchscreen blocked every call. A double tap on Skip started a game for nobody. Someone who came 31st could not see their own score. All three are [fixed](https://github.com/sheikh2583/last-to-know/commit/c285129), and each has a check of its own.
 
-**Then another AI was asked to score it as a judge would.** Its best note was about people: the crowd knew the answer first, but had nothing to do until then. So the crowd got a call of its own. Its screen now has 18 lettered squares and asks it to shout one, and the reveal says which was right. The notes also brought a [bar that shows the time left, an answer for people who tap too early, and a score to chase](https://github.com/sheikh2583/last-to-know/commit/6098eb7).
+**Then another AI was asked to score it as a judge would.** Its best note was about people: the crowd knew the answer first, but had nothing to do until then. So the crowd got a call of its own. Its screen now has 18 lettered squares and asks it to shout a spot, "like D2", and the reveal says which was right. The notes also brought a [bar that shows the time left, an answer for people who tap too early, and a score to chase](https://github.com/sheikh2583/last-to-know/commit/6098eb7).
+
+**New work got a new stranger.** Once all that was in, a third reviewer was told to break it, and found twelve more things. The warning sound for the last second was beeping through the whole round. Save fell off the bottom of some upright tablets. With a palm on the glass, the letter keys went dead. And "Shout a square" was confusing, since one of the runners is a green square. All twelve are fixed.
 
 **And the name changed.** The game was built as Last Seen, until research turned up another entry with that name. The AI proposed three new ones, and on 25 December 2026 the owner chose [Last to Know](https://github.com/sheikh2583/last-to-know/commit/59980c2). The rules stayed as they were. The name now says what the game is about: the player is the last to find out.
 

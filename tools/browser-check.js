@@ -41,7 +41,8 @@ const SCORES = `if (location.protocol !== 'about:' && !localStorage.getItem('las
   const pad = (n) => String(n).padStart(2, '0');
   const date = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   const scores = [['MIA', 1310, 'mouse'], ['KOZ', 1122, 'mouse'], ['ADA', 984, 'mouse'], ['ZED', 1076, 'touch'], ['LOU', 788, 'touch']];
-  localStorage.setItem('last-to-know.board', JSON.stringify({ version: 1, nextId: 6, past: [], today: { date, entries: scores.map(
+  if (window.name === 'full') scores.push(['WOW', 2044, 'mouse'], ['MWM', 2380, 'touch'], ['WOW', 1002, 'touch']);
+  localStorage.setItem('last-to-know.board', JSON.stringify({ version: 1, nextId: 9, past: [], today: { date, entries: scores.map(
     ([name, score, pointer], i) => ({ id: i + 1, name, score, pointer, averageMiss: 70, bestMiss: 10, at: now.toISOString() })) } }));
 }`;
 
@@ -99,7 +100,7 @@ async function secrecy(url) {
   const chrome = await Chrome.launch();
   try {
     const crowd = await chrome.open(`${url}crowd.html?test`, { before: SCORES + EAVESDROP });
-    const page = await chrome.open(`${url}?test`, { before: SCORES });
+    const page = await chrome.open(`${url}?sharp&test`, { before: SCORES });
     const robot = new Robot(page);
     await page.until('lastToKnow.crowd');
     await page.until(`lastToKnow.kiosk.session.phase === 'reveal' && lastToKnow.kiosk.session.clock > 1.9`);
@@ -127,7 +128,8 @@ async function secrecy(url) {
         return performance.timeOrigin + performance.now() - lastToKnow.kiosk.session.clock * 1000;
       })()`));
       if (round === 3) {
-        await sleep(700);
+        // Late enough for the replay to have landed, early enough for the player still to be in the dark.
+        await sleep(1150);
         await Promise.all([picture(page, 'locked'), picture(crowd, 'crowd-knows')]);
       }
       if (round === 3 || round === 5) {
@@ -137,6 +139,7 @@ async function secrecy(url) {
     }
     await robot.arrive('result');
     const length = (performance.now() - began) / 1000;
+    await robot.wait('lastToKnow.kiosk.shown > 2.6', 4);
     await robot.spell('JOY');
     await picture(page, 'result');
     await robot.press('#save');
@@ -193,7 +196,7 @@ async function secrecy(url) {
 async function touch(url) {
   const chrome = await Chrome.launch();
   try {
-    const page = await chrome.open(`${url}?test&speed=3`, { width: 1180, height: 820, scale: 2, touch: true, before: SCORES });
+    const page = await chrome.open(`${url}?sharp&test&speed=3`, { width: 1180, height: 820, scale: 2, touch: true, before: SCORES });
     const robot = new Robot(page, { touch: true });
     await robot.arrive('attract');
     await sleep(500);
@@ -220,7 +223,18 @@ async function touch(url) {
     await robot.press('#save');
     await sleep(200);
     const refused = await page.run('lastToKnow.kiosk.refused && lastToKnow.kiosk.screen === "result"');
-    await robot.spell('SKY');
+    // The name is typed, and saved, with a palm still on the screen: then the browser sends no clicks.
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [palm] });
+    for (const letter of 'SKY') {
+      const [x, y] = await page.run(`(({ left, top, width, height }) => [left + width / 2, top + height / 2])(document.querySelector('#keys button:nth-child(${letter.charCodeAt(0) - 64})').getBoundingClientRect())`);
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [palm, { x, y, id: 8 }] });
+      await sleep(30);
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x, y, id: 8 }] });
+      await sleep(30);
+    }
+    const typed = await page.run('lastToKnow.kiosk.name');
+    await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if (typed !== 'SKY') await robot.spell('SKY');
     await picture(page, 'tablet-result');
     const sizes = await page.run(`[...document.querySelectorAll('#keys button, #choices button')].map((key) => {
       const { width, height } = key.getBoundingClientRect();
@@ -233,6 +247,7 @@ async function touch(url) {
     const left = await robot.leftovers();
     return [
       check('A palm resting on the screen does not block the call', pastPalm === true),
+      check('Nor does it block the keys for the name', typed === 'SKY', typed),
       check('A name on the blocklist is refused and can be replaced', refused === true),
       check('A touch score goes on the touch board', saved.name === 'SKY' && saved.pointer === 'touch'),
       check('Every key on a 1180 x 820 tablet is at least 44 px', Math.min(...sizes) >= 44, `smallest ${Math.min(...sizes).toFixed(0)} px`),
@@ -253,6 +268,7 @@ const SCREENS = [
   { name: 'phone on its side', width: 812, height: 375, touch: true, shots: true },
   { name: 'small phone on its side', width: 640, height: 360, touch: true },
   { name: 'upright tablet', width: 768, height: 1024, touch: true },
+  { name: 'upright tablet with the browser\'s bars', width: 768, height: 954, touch: true },
   { name: 'tablet', width: 1180, height: 820, touch: true },
   { name: 'laptop', width: 1366, height: 768, touch: false },
   { name: 'booth screen', width: 1920, height: 1080, touch: false },
@@ -272,6 +288,10 @@ const LAYOUT = `(() => {
     const { width, height } = part.getBoundingClientRect();
     return Math.min(width, height);
   });
+  for (const line of [...document.querySelectorAll('.board li:not(.empty)')].filter(shown)) {
+    const [, name, score] = [...line.children].map((cell) => (cell.querySelector('.lettering') ?? cell).getBoundingClientRect());
+    if (name.right > score.left - 2) outside.push('scores: ' + line.textContent);
+  }
   const { scrollWidth, scrollHeight } = document.documentElement;
   return { outside, smallest: Math.min(999, ...small), scrolls: scrollWidth > innerWidth || scrollHeight > innerHeight || scrollX || scrollY };
 })()`;
@@ -286,7 +306,7 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
   const chrome = await Chrome.launch();
   const where = `${name}, ${width} x ${height}`;
   try {
-    const page = await chrome.open(`${url}?test&speed=3`, { width, height, scale: fingers ? 2 : 1, touch: fingers, before: SCORES });
+    const page = await chrome.open(`${url}?sharp&test&speed=3`, { width, height, scale: fingers ? 2 : 1, touch: fingers, before: `window.name = 'full';${SCORES}` });
     const robot = new Robot(page, { touch: fingers, speed: 3 });
     const shot = async (/** @type {string} */ what) => { if (shots) await picture(page, `${name.replaceAll(' ', '-')}-${what}`); };
     /** @type {{outside: string[], smallest: number, scrolls: boolean}[]} */
@@ -299,7 +319,7 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
     await robot.start();
     await robot.wait(`lastToKnow.kiosk.session.phase === 'watch'`, 5);
     await robot.tap(900, 600);
-    await sleep(60);
+    await page.until(`document.getElementById('prompt').textContent.includes('Wait')`, 1).catch(() => {});
     const early = await page.run(`document.getElementById('prompt').textContent.trim()`);
     let turned = false;
     for (let round = 0; round < 6; round++) {
@@ -357,7 +377,7 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
 async function people(url) {
   const chrome = await Chrome.launch();
   try {
-    const page = await chrome.open(`${url}?test&speed=6`, { before: SCORES });
+    const page = await chrome.open(`${url}?sharp&test&speed=6`, { before: SCORES });
     const robot = new Robot(page);
     await robot.start();
     await page.until(`!document.getElementById('warning').hidden`);
@@ -410,11 +430,11 @@ async function people(url) {
 /** A long day: full boards, a poor score, a full disk and two games open at once. @param {string} url */
 async function busy(url) {
   const many = SCORES.replace(/const scores = .*;/, `const scores = Array.from({ length: 60 }, (_, i) => ['ANY', 1900 - i * 20, i % 2 ? 'touch' : 'mouse']);`)
-    .replace('nextId: 6', 'nextId: 61');
+    .replace('nextId: 9', 'nextId: 61');
   const chrome = await Chrome.launch();
   try {
     const crowd = await chrome.open(`${url}crowd.html?test`, { before: many });
-    const page = await chrome.open(`${url}?test&speed=8`, { before: many });
+    const page = await chrome.open(`${url}?sharp&test&speed=8`, { before: many });
     const robot = new Robot(page);
     /**
      * @param {import('./chrome.js').Page} where
@@ -446,7 +466,7 @@ async function busy(url) {
     await picture(page, 'busy-board');
     await low('TWO');
     const kept = await page.run(`lastToKnow.board.today.entries.slice(-2).map(({ name }) => name).join()`);
-    const other = await chrome.open(`${url}?test&speed=2`, { before: many });
+    const other = await chrome.open(`${url}?sharp&test&speed=2`, { before: many });
     await new Robot(other).start();
     await other.until('lastToKnow.crowd', 5).catch(() => {});
     const follows = await other.run('lastToKnow.crowd');
@@ -472,13 +492,13 @@ async function offline() {
   const url = server.url.replace('localhost', '127.0.0.1');
   const chrome = await Chrome.launch();
   try {
-    const page = await chrome.open(`${url}?test&speed=4`);
+    const page = await chrome.open(`${url}?sharp&test&speed=4`);
     await page.run('navigator.serviceWorker.ready.then(() => true)');
     const caches = await page.run('caches.keys()');
     server.close();
     await sleep(300);
     const gone = await fetch(url).then(() => false, () => true);
-    await page.go(`${url}?test&speed=4`);
+    await page.go(`${url}?sharp&test&speed=4`);
     const crowd = await chrome.open(`${url}crowd.html?test`);
     const robot = new Robot(page);
     await page.until('lastToKnow.crowd', 10);
@@ -489,7 +509,7 @@ async function offline() {
     await robot.press('#save');
     await robot.arrive('board', 5);
     await crowd.until(`crowdState?.screen === 'board'`, 5);
-    await page.go(`${url}?test`);
+    await page.go(`${url}?sharp&test`);
     const kept = await page.run(`lastToKnow.board.today.entries.some(({ name }) => name === 'OFF')`);
     return [
       check('The published files keep one offline copy', caches.length === 1 && caches[0] === `last-to-know-${version}`, caches.join(', ')),

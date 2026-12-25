@@ -173,9 +173,10 @@ export function totalScore(results) {
  * The result screen's numbers. One call by mouse puts the whole play on the mouse board, so nobody can take
  * the easier board by finishing with a finger.
  * @param {Session} state
+ * @param {Pointer} [hand] what the player started with, for a play without a single call
  * @returns {Summary}
  */
-export function summarise(state) {
+export function summarise(state, hand = 'mouse') {
   /** @type {Summary['best']} */
   let best = null;
   let missed = 0;
@@ -192,6 +193,6 @@ export function summarise(state) {
     score: totalScore(state.results),
     averageMiss: calls ? missed / calls : null,
     best,
-    pointer: mouse || !calls ? 'mouse' : 'touch',
+    pointer: calls ? (mouse ? 'mouse' : 'touch') : hand,
   };
 }
