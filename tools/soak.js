@@ -44,9 +44,16 @@ const FRAMES = `(() => {
   requestAnimationFrame(frame);
 })()`;
 
-/** Notes what the game looked like in the frame where one screen gave way to another. Keeps the last few. */
+/** Notes what the game looked like in the frame where one screen gave way to another, and which buttons were let go of. Keeps the last few. */
 const CHANGES = `(() => {
   window.changes = [];
+  window.pressed = [];
+  addEventListener('pointerup', ({ clientX, clientY }) => {
+    const button = document.elementFromPoint(clientX, clientY)?.closest('button');
+    const { screen, shown } = lastToKnow.kiosk;
+    if (button && screen !== 'play') window.pressed.push(screen + ' ' + (button.id || button.textContent) + ' at ' + shown.toFixed(1));
+    if (window.pressed.length > 8) window.pressed.shift();
+  }, true);
   let before = lastToKnow.kiosk;
   const look = () => {
     const { kiosk } = lastToKnow;
@@ -74,6 +81,7 @@ const KINDS = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play'
 async function play(robot, kind, random) {
   const { page } = robot;
   await robot.start();
+  await page.run('pressed.length = 0');
   if (kind === 'leave in play') {
     await robot.call(random.index(6), { after: random.between(0.3, 3) });
     return kind;
@@ -97,6 +105,8 @@ async function play(robot, kind, random) {
     throw new Error(`dropped to ${ended.to} with the last touch ${robot.silence.toFixed(1)} s ago`);
   }
   if (ended.name) throw new Error('the last player\'s letters were still there');
+  // One last blow can land on Skip when the computer stalls between two of them. The game then does as it is told.
+  if (kind === 'hammer' && await page.run(`lastToKnow.kiosk.screen === 'attract' && pressed.at(-1)?.startsWith('result skip')`)) return 'hammered skip';
   if (kind === 'skip') {
     await robot.settled();
     await robot.press('#skip');
@@ -116,8 +126,8 @@ async function play(robot, kind, random) {
       await robot.spell('XYZ');
       await robot.press('#save');
     }
-    await robot.arrive('board', 5).catch((error) => {
-      throw new Error(`${error.message}, with "${typed}" typed`);
+    await robot.arrive('board', 5).catch(async (error) => {
+      throw new Error(`${error.message}, with "${typed}" typed; buttons: ${await page.run(`pressed.join(', ')`)}`);
     });
     if (random.next() < 0.5) {
       await robot.settled();
@@ -211,6 +221,7 @@ const late = frames.slice(501).reduce((sum, count) => sum + count, 0);
 /** @param {string} kind */
 const count = (kind) => machines.reduce((sum, { done }) => sum + (done[kind] ?? 0), 0);
 const slow = count('too slow');
+const skipped = count('hammered skip');
 const kinds = [...new Set(KINDS)]
   .map((kind) => `${count(kind)} ${kind}`)
   .join(', ');
@@ -228,7 +239,8 @@ browser${windows > 1 ? 's' : ''} at ${speed === 1 ? 'the speed a person would pl
 it checks that nothing is left of the last person.
 
 - **${total} plays in ${lasted} minutes, ${faults.length} faults.** ${kinds}.${slow ? `
-- In ${slow} more, the computer was too busy for the robot to call in time, and the game reset itself as it does for a walk-off.` : ''}
+- In ${slow} more, the computer was too busy for the robot to call in time, and the game reset itself as it does for a walk-off.` : ''}${skipped ? `
+- In ${skipped} more, the last blow of someone hammering the glass landed on Skip, and the game skipped.` : ''}
 - Scores on the boards at the end: ${machines.map(({ kept }) => kept).join(', ')}, as many as were saved.
 - Frames drawn: ${drawn.toLocaleString('en')}. Middle ${at(0.5)} ms, 99th percentile ${at(0.99)} ms, longest ${at(1)} ms; ${late} over 50 ms.
 
