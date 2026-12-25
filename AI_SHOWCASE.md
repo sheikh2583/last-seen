@@ -7,7 +7,7 @@ The claim that matters most: in Last to Know, the queue sees the answer before t
 Last to Know was designed, written, tested and documented by Claude Code, with WebStorm 2026.3 open on the project and connected through the IDE's built-in MCP server. The project's owner set the goal, chose the name and asked for it to work on phones as well as desktops. What came out:
 
 - a finished game with two live screens, on computers, tablets and phones, with no dependencies and no build step
-- 77 unit tests, 76 checks on the finished game in a real browser, and 600 plays back to back without a fault
+- 78 unit tests, 76 checks on the finished game in a real browser, and 600 plays back to back without a fault
 - nine shared run configurations, so all of it starts from WebStorm's run menu
 - a [log of every WebStorm step](docs/jetbrains-log.md), written as it happened
 
@@ -17,7 +17,7 @@ Four kinds of claim, four things that argued back:
 |---|---|---|
 | "These rules are a real choice" | Simulated players hunting for a lazy way to win | Two ways to win without paying attention |
 | "This code says what it means" | WebStorm's inspections, call hierarchy and refactoring | A game that could not start while every test was green, 45 lost types, and 22 errors in the phone layout |
-| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 104 messages and 232 frames |
+| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 110 messages and 284 frames |
 | "It is ready" | Another AI with fresh eyes, told to break it, and one told to judge it | 25 faults, one of them on the very screen size the game is made for, and a crowd screen with nothing to do |
 
 ## 1. Simulated players found the real game

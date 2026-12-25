@@ -394,8 +394,14 @@ async function people(url) {
     await robot.arrive('result');
     const fresh = await page.run(`lastToKnow.kiosk.name === '' && [...document.querySelectorAll('#name > span')].every((slot) => !slot.textContent)`);
     await page.until('lastToKnow.kiosk.shown > 0.5');
-    await page.run(`document.getElementById('skip').click(); new Promise((done) => setTimeout(done, 40))`);
-    await robot.press('#play');
+    // Both taps from inside the page: the pause that catches the second is only 75 ms long at this speed.
+    await page.run(`(async () => {
+      const second = () => document.getElementById('play').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      document.getElementById('skip').click();
+      second();
+      await new Promise(requestAnimationFrame);
+      second();
+    })()`);
     await sleep(60);
     const bounced = await page.run(`lastToKnow.kiosk.screen === 'attract'`);
 

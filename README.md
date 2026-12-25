@@ -75,8 +75,8 @@ Every number here comes from a file in [`results/`](results), next to the comman
 
 | Question | Command | Answer |
 |---|---|---|
-| Do the rules work? | `npm test` | 77 of 77 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
-| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 104 messages and 232 frames before the lock and found nothing; the crowd was then told within 31 ms. |
+| Do the rules work? | `npm test` | 78 of 78 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
+| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 110 messages and 284 frames before the lock and found nothing; the crowd was then told within 84 ms. |
 | Does it work on my screen? | `npm run browser` | The same robot played it to the end at eleven window sizes, from a 360 × 560 phone to 1920 × 1080, and turned the screen in the middle of a round. Nothing was cut off and no button was under 44 pixels. All 76 checks pass, offline play and touch included. |
 | Does it survive a day at a booth? | `npm run soak` | 600 plays back to back, sped up, with 0 faults: every one left a clean machine for the next person. Half an hour at booth speed: 0 faults, and 3 slow frames in 180,310. The middle frame took 10 ms and memory settled at 1.8 MB. (Recorded on the build of 25 December. It is being run again on this one.) |
 | Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 9% more than the best fixed delay, 9% more than always waiting and 53% more than calling at once. |

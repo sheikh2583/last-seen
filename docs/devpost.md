@@ -44,9 +44,9 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 ## How we know it holds up
 
 - **600 plays back to back, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, at eight times normal speed. After every play the machine was clean for the next person, and memory settled at 1.8 MB.
-- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 31 milliseconds.
+- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 84 milliseconds.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
-- **77 unit tests and 76 checks on the finished game**, all passing: offline play, touch, and whole plays at eleven window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
+- **78 unit tests and 76 checks on the finished game**, all passing: offline play, touch, and whole plays at eleven window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
 
 ## How we built it
 

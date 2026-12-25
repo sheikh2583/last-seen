@@ -9,7 +9,7 @@ import { Arena, REVEAL, SHARPNESS } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
 import { frameFor, toCourt } from '../view/frame.js';
 import {
-  badge, byId, chaseText, drawFinale, drawFuse, formatScore, LAST_CALL, ordinal, write, writeAll,
+  badge, byId, chaseText, drawFinale, drawFuse, formatScore, ordinal, warningStep, write, writeAll,
 } from '../view/hud.js';
 import { Pace } from '../view/pace.js';
 import { everyFrame, fitStage } from '../view/stage.js';
@@ -196,11 +196,14 @@ function save() {
   });
   sound.save();
   kiosk = showBoard(kiosk, { id, rank });
+  arrived = 0;
 }
 
 /** Back to the attract screen, with nothing left of the last player. */
 function finish() {
   kiosk = createKiosk(newSeed());
+  // Now, not at the next frame: a second tap can be quicker than that.
+  arrived = 0;
 }
 
 function buildKeys() {
@@ -384,7 +387,7 @@ function playSounds(view) {
     else sound.climb(1 + step * 0.25);
   }
   tick = step;
-  const late = covered ? Math.max(-1, Math.floor((LAST_CALL - view.length + view.clock) * 4)) : -1;
+  const late = warningStep(view);
   if (late > hurried) sound.hurry(late);
   hurried = late;
   if (key === heardKey) return;
