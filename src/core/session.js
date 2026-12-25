@@ -56,13 +56,20 @@ export function currentRound(state) {
  */
 export function phaseLength(state) {
   switch (state.phase) {
-    case 'intro': return TIMING.intro;
-    case 'watch': return TIMING.watch;
-    case 'closing': return TIMING.closing;
-    case 'cover': return currentRound(state).spec.cover;
-    case 'hold': return state.holdFor;
-    case 'reveal': return TIMING.reveal;
-    default: return Infinity;
+    case 'intro':
+      return TIMING.intro;
+    case 'watch':
+      return TIMING.watch;
+    case 'closing':
+      return TIMING.closing;
+    case 'cover':
+      return currentRound(state).spec.cover;
+    case 'hold':
+      return state.holdFor;
+    case 'reveal':
+      return TIMING.reveal;
+    default:
+      return Infinity;
   }
 }
 
@@ -104,16 +111,22 @@ function lock(state, call, crowd) {
  */
 function nextPhase(state, crowd) {
   switch (state.phase) {
-    case 'intro': return { ...state, phase: 'watch', clock: 0 };
-    case 'watch': return { ...state, phase: 'closing', clock: 0 };
-    case 'closing': return { ...state, phase: 'cover', clock: 0 };
-    case 'cover': return lock(state, null, crowd);
-    case 'hold': return { ...state, phase: 'reveal', clock: 0 };
+    case 'intro':
+      return { ...state, phase: 'watch', clock: 0 };
+    case 'watch':
+      return { ...state, phase: 'closing', clock: 0 };
+    case 'closing':
+      return { ...state, phase: 'cover', clock: 0 };
+    case 'cover':
+      return lock(state, null, crowd);
+    case 'hold':
+      return { ...state, phase: 'reveal', clock: 0 };
     case 'reveal':
       return state.round + 1 < ROUNDS.length
         ? { ...state, round: state.round + 1, phase: 'intro', clock: 0 }
         : { ...state, phase: 'done', clock: 0 };
-    default: return state;
+    default:
+      return state;
   }
 }
 

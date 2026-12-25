@@ -19,16 +19,23 @@ Runners cross an arena seen from above. Clouds roll in and hide them, but they k
 
 It practises one thing competitive players do all match: glance at the map, remember it, and predict where someone has gone. We say "practises". We do not claim it makes anyone better at another game.
 
-## What is different
+## Novelty, stated honestly
 
-Predicting a hidden moving target is a known and well-tested idea: MIT's Darkball uses it, and it is a standard lab task. What this game adds is the combination: a wait-or-call bet, a glimpse that costs you, and a crowd that learns the answer before the player does. We have not found those three together elsewhere.
+Predicting a hidden moving target is not new: MIT's Darkball does it, and it is a standard lab task. What we have not found elsewhere is the combination of the wait-or-call bet, the glimpses and a crowd that learns the answer first. Pitch the combination. Never say "first".
 
-## What it has to do well
+## The field
+
+Last year's Event Mini Game winner was Junie's Arcade: three familiar games, registration before play, and a server with a database. Its README mapped every line of the brief to a feature, and it was later used at a real booth.
+
+This year, a loose GitHub search turned up roughly 110 likely rivals. Most are 45 to 90 second aim or reflex games, and many are named "Sky-something". Offline play and a second-screen leaderboard are already common, so they are the entry ticket, not the pitch. What has to carry this entry:
 
 1. A mechanic that is not aim or reflexes.
-2. The crowd reveal, working on two screens.
-3. One tap from the attract screen to playing. No registration.
-4. No sky puns, and none of the usual sky-blue arcade look.
+2. The crowd reveal, shown working on two screens in the first 15 seconds of the video.
+3. One tap from attract screen to playing. No registration.
+4. A README table mapping each line of the brief to where it is met.
+5. Real people playing, on camera, if we can get it.
+
+Avoid sky puns and the usual sky-blue arcade look in the name and branding.
 
 ## Rules
 
@@ -88,7 +95,7 @@ Sky seen from above: daylight, real cloud shapes and long shadows on a pale aren
 
 ## Use of JetBrains tools
 
-WebStorm is the development environment: run configurations, tests, inspections, refactoring and profiling go through it, partly driven by Claude Code over the IDE's built-in MCP server. What each tool did is logged in `docs/jetbrains-log.md`, failures included, and `.idea` is committed.
+WebStorm is the development environment: run configurations, tests, inspections, refactoring and profiling go through it, partly driven by Claude Code over the IDE's built-in MCP server. Keep an honest log in `docs/jetbrains-log.md` of what each tool actually did, and commit `.idea`. This feeds the tooling explanation and the bonus prize story.
 
 ## Not doing
 

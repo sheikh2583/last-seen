@@ -17,7 +17,7 @@ import { checkName, cleanName } from './names.js';
 
 /** @typedef {{date: string, entries: Entry[]}} Day */
 
-/** @typedef {{version: 1, nextId: number, today: Day, past: Day[]}} Board */
+/** @typedef {{version: number, nextId: number, today: Day, past: Day[]}} Board */
 
 /** Days kept before the oldest is dropped. */
 const KEPT_DAYS = 60;
@@ -73,6 +73,20 @@ export function topEntries(board, pointer, count = Infinity) {
     .filter((entry) => entry.pointer === pointer)
     .sort((a, b) => b.score - a.score || a.id - b.id)
     .slice(0, count);
+}
+
+/**
+ * What a board on screen shows: the best few, and the score just saved, which takes the last line if it is further down.
+ * @param {Board} board
+ * @param {Pointer} pointer
+ * @param {number} count
+ * @param {number | null} [marked] id of the score just saved
+ * @returns {{id: number, name: string, score: number, place: number}[]}
+ */
+export function boardLines(board, pointer, count, marked = null) {
+  const all = topEntries(board, pointer).map(({ id, name, score }, i) => ({ id, name, score, place: i + 1 }));
+  const mine = all.findIndex(({ id }) => id === marked);
+  return mine < count ? all.slice(0, count) : [...all.slice(0, count - 1), all[mine]];
 }
 
 /**

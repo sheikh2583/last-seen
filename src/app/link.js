@@ -6,6 +6,7 @@
  * @property {number} id
  * @property {string} name
  * @property {number} score
+ * @property {number} place
  */
 
 /** @typedef {{mouse: Scoreline[], touch: Scoreline[]}} Boards */
@@ -34,13 +35,13 @@ export class PlayerLink {
     this.channel = new BroadcastChannel(NAME);
     this.lastHeard = -Infinity;
     this.channel.addEventListener('message', ({ data }) => {
-      if (data?.type !== 'hello' && data?.type !== 'here') return;
-      this.lastHeard = performance.now();
-      if (data.type === 'hello') onHello();
+      if (data?.type === 'hello') onHello();
+      // A crowd window that follows another game cannot see this one.
+      if (data?.type === 'here' && data.following === this.id) this.lastHeard = performance.now();
     });
   }
 
-  /** Is a crowd window open? */
+  /** Is a crowd window showing this game? */
   get connected() {
     return performance.now() - this.lastHeard < GONE_AFTER * 1000;
   }
@@ -57,17 +58,25 @@ export class CrowdLink {
   constructor(onState) {
     this.channel = new BroadcastChannel(NAME);
     this.following = '';
+    this.idle = true;
     this.lastHeard = -Infinity;
     this.channel.addEventListener('message', ({ data }) => {
       if (data?.type !== 'state') return;
-      // With two games open by accident, stay with one until it goes quiet.
-      if (this.following !== data.from && this.connected) return;
+      // With two games open by accident, stay with one until it goes quiet, or until someone plays on the other.
+      const other = this.following !== data.from;
+      if (other && this.connected && !(this.idle && data.screen === 'play')) return;
       this.following = data.from;
+      this.idle = data.screen === 'attract';
       this.lastHeard = performance.now();
+      if (other) this.answer();
       onState(data);
     });
     this.channel.postMessage({ type: 'hello' });
-    setInterval(() => this.channel.postMessage({ type: this.connected ? 'here' : 'hello' }), 700);
+    setInterval(() => (this.connected ? this.answer() : this.channel.postMessage({ type: 'hello' })), 700);
+  }
+
+  answer() {
+    this.channel.postMessage({ type: 'here', following: this.following });
   }
 
   get connected() {

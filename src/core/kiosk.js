@@ -32,6 +32,11 @@ import { advance, createSession, currentRound, summarise, tap } from './session.
 export const BOARD_TIME = 9;
 /** Seconds of warning before an unattended play is dropped. */
 export const WARNING_TIME = 6;
+/**
+ * Extra seconds allowed during a play: the length of the longest round. There is nothing to touch between calls, so
+ * someone who lets one round go by is still playing.
+ */
+export const PLAY_GRACE = 13;
 
 /**
  * @param {number} seed
@@ -105,7 +110,7 @@ export function advanceKiosk(kiosk, seconds, { crowd, idleLimit, newSeed }) {
       return session.phase === 'done' ? createKiosk(newSeed()) : { ...next, session };
     }
     case 'play': {
-      if (next.idle >= idleLimit) return createKiosk(newSeed());
+      if (next.idle >= limitFor(kiosk, idleLimit)) return createKiosk(newSeed());
       const session = advance(kiosk.session, seconds, { crowd });
       return session.phase === 'done'
         ? { ...next, session, screen: 'result', shown: 0, idle: 0, summary: summarise(session) }
@@ -180,12 +185,18 @@ export function showBoard(kiosk, saved) {
 }
 
 /**
+ * @param {Kiosk} kiosk
+ * @param {number} idleLimit
+ */
+const limitFor = (kiosk, idleLimit) => idleLimit + (kiosk.screen === 'play' ? PLAY_GRACE : 0);
+
+/**
  * Seconds left before an unattended play or result is dropped, or null if that is not close.
  * @param {Kiosk} kiosk
  * @param {number} idleLimit
  */
 export function warningFor(kiosk, idleLimit) {
   if (kiosk.screen !== 'play' && kiosk.screen !== 'result') return null;
-  const left = idleLimit - kiosk.idle;
+  const left = limitFor(kiosk, idleLimit) - kiosk.idle;
   return left <= WARNING_TIME ? Math.max(0, left) : null;
 }

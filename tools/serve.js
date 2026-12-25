@@ -22,8 +22,13 @@ const TYPES = /** @type {Record<string, string>} */ ({
 export function serve(port, root = fileURLToPath(new URL('../', import.meta.url))) {
   const base = normalize(root.endsWith(sep) ? root : root + sep);
   const server = createServer((request, response) => {
-    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-    let path = normalize(join(base, decodeURIComponent(pathname)));
+    let path = '';
+    try {
+      path = normalize(join(base, decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname)));
+    } catch {
+      response.writeHead(400).end('Bad address');
+      return;
+    }
     if (path.startsWith(base) && statSync(path, { throwIfNoEntry: false })?.isDirectory()) path = join(path, 'index.html');
     if (!path.startsWith(base) || !statSync(path, { throwIfNoEntry: false })?.isFile()) {
       response.writeHead(404).end('Not found');
@@ -39,7 +44,10 @@ export function serve(port, root = fileURLToPath(new URL('../', import.meta.url)
       const address = /** @type {import('node:net').AddressInfo} */ (server.address());
       resolve({
         url: `http://localhost:${address.port}/`,
-        close: () => { server.closeAllConnections(); server.close(); },
+        close: () => {
+          server.closeAllConnections();
+          server.close();
+        },
       });
     });
   });

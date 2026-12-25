@@ -1,7 +1,7 @@
 import { FIELD, SCORING, STAGE } from '../core/config.js';
 import { headingAt, pathLength, pointAt } from '../core/path.js';
 import { GAP_RADIUS } from '../core/view.js';
-import { MARGIN, makeClouds } from './clouds.js';
+import { makeClouds, MARGIN } from './clouds.js';
 import { drawLettering } from './lettering.js';
 import { COLOURS, RUNNERS, SUN } from './palette.js';
 
@@ -71,11 +71,11 @@ export class Arena {
     const box = this.canvas.getBoundingClientRect();
     const width = Math.round(Math.min(STAGE.width, Math.max(320, box.width * globalThis.devicePixelRatio)));
     const height = Math.round((width * STAGE.height) / STAGE.width);
-    if (this.canvas.width === width && this.canvas.height === height) return;
-    this.canvas.width = width;
-    this.canvas.height = height;
-    this.weather.width = width;
-    this.weather.height = height;
+    // Setting a size wipes a canvas, so only when it changes. Each is checked on its own: they start out different.
+    for (const surface of [this.canvas, this.weather]) {
+      if (surface.width !== width) surface.width = width;
+      if (surface.height !== height) surface.height = height;
+    }
   }
 
   /**
@@ -113,7 +113,7 @@ export class Arena {
     }
     if (view.multiplier !== null && cover === 1 && !view.gap) this.drawMultiplier(view);
     if (view.call && !view.reveal) this.drawCall(view.call, view.phase === 'hold' ? view.clock : 1);
-    if (view.reveal) this.drawVerdict(view.reveal);
+    if (view.reveal) this.drawMiss(view.reveal);
   }
 
   /**
@@ -348,7 +348,7 @@ export class Arena {
   }
 
   /** The call, the truth and the gap between them. @param {import('../core/view.js').RevealView} reveal */
-  drawVerdict(reveal) {
+  drawMiss(reveal) {
     const { context } = this;
     const { call, truth, clock } = reveal;
     const along = ease((clock - REVEAL.runFrom) / (REVEAL.runTo - REVEAL.runFrom));

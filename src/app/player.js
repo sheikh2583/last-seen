@@ -1,4 +1,4 @@
-import { addEntry, rankFor, topEntries } from '../core/board.js';
+import { addEntry, boardLines, rankFor } from '../core/board.js';
 import {
   advanceKiosk, callOn, createKiosk, deleteLetter, showBoard, startPlay, submitName, touchKiosk, typeLetter, warningFor,
 } from '../core/kiosk.js';
@@ -9,7 +9,7 @@ import { Arena, REVEAL } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
 import { badge, byId, formatScore, ordinal, write, writeAll } from '../view/hud.js';
 import { everyFrame, fitStage } from '../view/stage.js';
-import { showVerdict } from '../view/verdict.js';
+import { drawVerdict } from '../view/verdict.js';
 import { PlayerLink } from './link.js';
 import { Sound } from './sound.js';
 import { openStaffPanel } from './staff.js';
@@ -37,6 +37,8 @@ let sentKey = '';
 let sentAt = 0;
 let heardKey = '';
 let tick = 0;
+/** Seconds since the screen last changed. */
+let arrived = 0;
 
 function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -47,21 +49,21 @@ function applySettings() {
 }
 
 /** @param {import('../core/session.js').Pointer} pointer */
-function scorelines(pointer) {
-  return topEntries(storage.board, pointer, 8).map(({ id, name, score }) => ({ id, name, score }));
-}
+const shortBoard = (pointer) => boardLines(storage.board, pointer, 4, kiosk.saved?.id);
 
 /* Input ------------------------------------------------------------------------------------------------------ */
 
 function begin() {
-  if (kiosk.screen !== 'attract') return;
+  // The moment's pause is for whoever tapped Skip or Next player twice.
+  if (kiosk.screen !== 'attract' || arrived < SETTLE) return;
   sound.wake();
   sound.begin();
   kiosk = startPlay(newSeed());
 }
 
 stage.addEventListener('pointerdown', (event) => {
-  if (!event.isPrimary || event.button !== 0 || event.target === byId('staff-corner')) return;
+  // Any finger will do, not only the first one down: a palm resting on the screen must not block the call.
+  if (event.button !== 0 || event.target === byId('staff-corner')) return;
   sound.wake();
   if (kiosk.screen === 'attract') {
     begin();
@@ -79,11 +81,16 @@ stage.addEventListener('pointerdown', (event) => {
   }
 });
 stage.addEventListener('pointermove', () => { kiosk = touchKiosk(kiosk); });
+stage.addEventListener('pointerup', () => sound.wake());
+// A button pressed by mouse or finger lets go of the keyboard, so Enter still means Save.
+stage.addEventListener('click', (event) => {
+  if (event.detail && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+});
 addEventListener('contextmenu', (event) => event.preventDefault());
 
 /** @param {() => void} action */
 const onceSettled = (action) => () => {
-  if (kiosk.shown >= SETTLE) action();
+  if (arrived >= SETTLE) action();
 };
 
 /** @param {string} letter */
@@ -158,8 +165,7 @@ addEventListener('keydown', (event) => {
   // Leave the browser's own shortcuts alone, and let a focused button have its own key press.
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   const onButton = document.activeElement instanceof HTMLButtonElement;
-  if (kiosk.screen === 'attract' && !onButton && (event.key === 'Enter' || event.key === ' ')) begin();
-  if (kiosk.screen !== 'result' || kiosk.shown < SETTLE) return;
+  if (kiosk.screen !== 'result' || arrived < SETTLE) return;
   if (/^[a-z]$/i.test(event.key)) press(event.key);
   else if (event.key === 'Backspace') erase();
   else if (event.key === 'Enter' && !onButton) save();
@@ -190,11 +196,18 @@ function drawHud(view) {
     write(label, `Round ${view.round + 1} of ${view.rounds}`);
     const pips = document.createElement('div');
     pips.className = 'rounds';
-    pips.innerHTML = Array.from({ length: view.rounds }, (_, i) => (
-      `<i class="${i < view.round ? 'done' : i === view.round ? 'now' : ''}${i === view.rounds - 1 ? ' double' : ''}"></i>`)).join('');
+    pips.append(...Array.from({ length: view.rounds }, (_, i) => {
+      const pip = document.createElement('i');
+      pip.classList.toggle('done', i < view.round);
+      pip.classList.toggle('now', i === view.round);
+      pip.classList.toggle('double', i === view.rounds - 1);
+      return pip;
+    }));
     round.replaceChildren(label, pips);
   }
-  write(byId('score'), formatScore(view.reveal && view.reveal.clock < REVEAL.verdict ? view.score - view.reveal.points : view.score));
+  // The new points are added when the verdict lands, not before.
+  const pending = view.reveal && view.reveal.clock < REVEAL.verdict ? view.reveal.points : 0;
+  write(byId('score'), formatScore(view.score - pending));
 
   const prompt = byId('prompt');
   const { text, kind } = promptFor(view);
@@ -214,26 +227,29 @@ function drawHud(view) {
  */
 function promptFor(view) {
   switch (view.phase) {
-    case 'cover': return { text: `Tap where the ${kindName(view.target ?? 0)} is`, kind: view.target };
-    case 'hold': return {
-      text: `${view.call ? 'Locked in.' : 'Too late.'}${link.connected ? ' The crowd can see it' : ''}`, kind: null,
-    };
-    case 'reveal': return { text: `There is the ${kindName(view.target ?? 0)}`, kind: view.target };
-    default: return { text: view.hint, kind: null };
+    case 'cover':
+      return { text: `Tap where the ${kindName(view.target ?? 0)} is`, kind: view.target };
+    case 'hold':
+      return { text: (view.call ? 'Locked in.' : 'Too late.') + (link.connected ? ' The crowd can see it' : ''), kind: null };
+    case 'reveal':
+      return { text: `There is the ${kindName(view.target ?? 0)}`, kind: view.target };
+    default:
+      return { text: view.hint, kind: null };
   }
 }
 
 function drawResult() {
   const { summary, name, refused } = kiosk;
   if (!summary) return;
+  const { best, averageMiss } = summary;
   write(byId('total'), formatScore(summary.score), 15);
   write(byId('rank'), summary.score
     ? `${ordinal(rankFor(storage.board, summary.pointer, summary.score))} today on the ${summary.pointer} board`
     : 'Watch how fast they move, then keep counting');
-  write(byId('best'), summary.best
-    ? `Best call ${formatScore(summary.best.points)}, ${formatMetres(summary.best.miss)} off in round ${summary.best.round + 1}`
+  write(byId('best'), best
+    ? `Best call ${formatScore(best.points)}, ${formatMetres(best.miss)} off`
     : 'No calls scored this time');
-  write(byId('average'), summary.averageMiss === null ? 'No calls made' : `Average miss ${formatMetres(summary.averageMiss)}`);
+  write(byId('average'), averageMiss === null ? 'No calls made' : `Average miss ${formatMetres(averageMiss)}`);
   write(byId('ask'), refused ? 'Not that one. Try other letters' : 'Three letters for the board');
   byId('entry').classList.toggle('refused', refused);
   [...byId('name').children].forEach((slot, i) => {
@@ -249,8 +265,8 @@ function drawBoard() {
   const { rank } = kiosk.saved;
   const { pointer } = kiosk.summary;
   write(byId('board-title'), `${ordinal(rank)} today, by ${pointer}`);
-  const entries = topEntries(storage.board, pointer).map(({ id, name, score }) => ({ id, name, score }));
-  fillBoard(byId('board-list'), entries, { count: 8, highlight: kiosk.saved.id, empty: '' });
+  const entries = boardLines(storage.board, pointer, 6, kiosk.saved.id);
+  fillBoard(byId('board-list'), entries, { highlight: kiosk.saved.id, empty: '' });
 }
 
 /** @param {import('../core/view.js').View} view */
@@ -274,11 +290,13 @@ function playSounds(view) {
 
 /** @param {import('../core/kiosk.js').Screen} screen */
 function showScreen(screen) {
+  stage.dataset.settled = arrived >= SETTLE ? 'yes' : 'no';
   if (stage.dataset.screen === screen && !byId('attract').dataset.new) return;
   stage.dataset.screen = screen;
   for (const id of ['attract', 'result', 'board']) byId(id).hidden = id !== screen;
   delete byId('attract').dataset.new;
-  if (document.activeElement instanceof HTMLElement && !document.querySelector('dialog[open]')) document.activeElement.blur();
+  const { activeElement } = document;
+  if (activeElement instanceof HTMLElement && !activeElement.closest('dialog')) activeElement.blur();
 }
 
 /* The loop --------------------------------------------------------------------------------------------------- */
@@ -295,7 +313,7 @@ function tellCrowd(now) {
     screen: kiosk.screen,
     view,
     speed,
-    boards: { mouse: scorelines('mouse'), touch: scorelines('touch') },
+    boards: { mouse: shortBoard('mouse'), touch: shortBoard('touch') },
     result: summary && {
       score: summary.score,
       pointer: summary.pointer,
@@ -311,14 +329,14 @@ function draw(now) {
   const playing = kiosk.screen === 'attract' || kiosk.screen === 'play';
   showScreen(kiosk.screen);
   arena.draw(playing ? view : null, now);
-  showVerdict(kiosk.screen === 'play' ? view.reveal : null);
+  drawVerdict(kiosk.screen === 'play' ? view : null);
   if (kiosk.screen === 'play') drawHud(view);
   if (kiosk.screen === 'result') drawResult();
   if (kiosk.screen === 'board') drawBoard();
   if (kiosk.screen === 'attract') {
     const empty = 'Nobody yet';
-    fillBoard(byId('top-mouse'), scorelines('mouse'), { count: 5, empty });
-    fillBoard(byId('top-touch'), scorelines('touch'), { count: 5, empty });
+    fillBoard(byId('top-mouse'), shortBoard('mouse'), { empty });
+    fillBoard(byId('top-touch'), shortBoard('touch'), { empty });
   }
   const left = warningFor(kiosk, storage.settings.idleLimit);
   byId('warning').hidden = left === null;
@@ -336,6 +354,7 @@ everyFrame((seconds, now) => {
   kiosk = advanceKiosk(kiosk, seconds * speed, {
     crowd: link.connected, idleLimit: storage.settings.idleLimit, newSeed,
   });
+  arrived = kiosk.screen === stage.dataset.screen ? arrived + seconds * speed : 0;
   if (kiosk.screen === 'attract' && (before !== 'attract' || kiosk.session.clock === 0)) storage.turnDay();
   draw(now);
   tellCrowd(now);

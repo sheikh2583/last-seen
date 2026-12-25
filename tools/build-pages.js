@@ -28,7 +28,7 @@ export function buildPages(target = join(root, 'dist')) {
     cpSync(join(root, file), join(target, file));
   }
   const version = hash.digest('hex').slice(0, 10);
-  const stamped = worker.replace("const VERSION = 'source'", `const VERSION = '${version}'`);
+  const stamped = worker.replace('const VERSION = \'source\'', `const VERSION = '${version}'`);
   if (stamped === worker) throw new Error('sw.js has no version to replace');
   writeFileSync(join(target, 'sw.js'), stamped);
   cpSync(join(root, 'LICENSE'), join(target, 'LICENSE'));

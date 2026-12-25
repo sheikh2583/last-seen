@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  advanceKiosk, BOARD_TIME, callOn, createKiosk, deleteLetter, showBoard, startPlay, submitName, touchKiosk,
+  advanceKiosk, BOARD_TIME, callOn, createKiosk, deleteLetter, PLAY_GRACE, showBoard, startPlay, submitName, touchKiosk,
   typeLetter, warningFor,
 } from '../src/core/kiosk.js';
 import { Random } from '../src/core/random.js';
@@ -15,6 +15,7 @@ const call = { x: 600, y: 600, pointer: 'touch' };
 /**
  * @param {import('../src/core/kiosk.js').Kiosk} kiosk
  * @param {number} seconds
+ * @param {number} [step] seconds a frame
  */
 function run(kiosk, seconds, step = 0.1) {
   let next = kiosk;
@@ -80,7 +81,23 @@ test('walking off during a play leads back to a clean attract screen', () => {
   for (const after of [0, 2, 4, 9, 14, 30]) {
     let kiosk = touchKiosk(run(touchKiosk(startPlay(11)), Math.min(after, 20)));
     const waited = untilAttract(kiosk);
-    assert.ok(waited <= IDLE + 0.2);
+    assert.ok(waited <= IDLE + PLAY_GRACE + 0.2);
+  }
+});
+
+test('letting one round go by is not walking off', () => {
+  // Calls early in round 3, misses round 4, and holds out to the end of the clouds in round 5.
+  let kiosk = startPlay(5);
+  const reach = (/** @type {number} */ round, /** @type {number} */ clock) => {
+    while (!(kiosk.session.round === round && kiosk.session.phase === 'cover' && kiosk.session.clock >= clock)) {
+      kiosk = advanceKiosk(kiosk, 0.05, around);
+      assert.equal(kiosk.screen, 'play');
+      assert.equal(warningFor(kiosk, IDLE), null);
+    }
+  };
+  for (const [round, clock] of [[0, 1], [1, 1], [2, 0.3], [4, 4.4]]) {
+    reach(round, clock);
+    kiosk = callOn(kiosk, { x: 900, y: 500, pointer: 'touch' }, true);
   }
 });
 
@@ -110,8 +127,9 @@ test('a player who calls every round is never warned or dropped', () => {
 });
 
 test('the warning counts down before the drop', () => {
-  const kiosk = { ...startPlay(1), idle: IDLE - 3 };
+  const kiosk = { ...startPlay(1), idle: IDLE + PLAY_GRACE - 3 };
   assert.equal(warningFor(kiosk, IDLE), 3);
+  assert.equal(warningFor({ ...toResult(), idle: IDLE - 3 }, IDLE), 3);
   assert.equal(warningFor(touchKiosk(kiosk), IDLE), null);
 });
 

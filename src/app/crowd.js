@@ -1,9 +1,9 @@
 import { advanceView, kindName } from '../core/view.js';
-import { Arena, REVEAL } from '../view/arena.js';
+import { Arena } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
 import { badge, byId, formatScore, ordinal, write, writeAll } from '../view/hud.js';
 import { everyFrame, fitStage } from '../view/stage.js';
-import { showVerdict } from '../view/verdict.js';
+import { drawVerdict } from '../view/verdict.js';
 import { CrowdLink } from './link.js';
 
 /**
@@ -24,6 +24,7 @@ const link = new CrowdLink((next) => { state = next; });
  * @returns {{line: string, subline: string, kind?: number | null, told?: boolean}}
  */
 function wordsFor({ screen, view, result, saved }) {
+  if (screen === 'attract') return { line: 'Your turn', subline: 'One tap starts it. This is the game playing itself' };
   if (screen === 'result' && result) {
     return { line: 'The final score', subline: `Good for ${ordinal(result.rank)} today, by ${result.pointer}` };
   }
@@ -41,7 +42,6 @@ function wordsFor({ screen, view, result, saved }) {
       line: `Where is the ${name}?`, subline: `Point to it now. The call is worth ${(view.multiplier ?? 1).toFixed(1)}\u00d7`, kind: view.target,
     };
   }
-  if (screen === 'attract') return { line: 'Your turn', subline: 'Step up and tap to play' };
   return { line: `Round ${view.round + 1} of ${view.rounds}`, subline: 'Watch them. The clouds are coming' };
 }
 
@@ -65,7 +65,7 @@ fitStage(byId('stage'), () => arena.resize());
 everyFrame((seconds, now) => {
   if (!state || !link.connected) {
     arena.draw(null, now);
-    showVerdict(null);
+    drawVerdict(null);
     byId('big').hidden = true;
     say({ line: 'Waiting for the game', subline: 'Open Last Seen in another window on this computer' });
     return;
@@ -74,13 +74,13 @@ everyFrame((seconds, now) => {
   const { screen, view, boards, result, saved } = state;
   const playing = screen === 'attract' || screen === 'play';
   arena.draw(playing ? view : null, now);
-  showVerdict(playing && view.reveal && view.reveal.clock >= REVEAL.verdict ? view.reveal : null);
+  drawVerdict(playing ? view : null);
   say(wordsFor(state));
   const big = byId('big');
   big.hidden = playing || !result;
   if (result) write(big, formatScore(result.score), 17);
-  fillBoard(byId('top-mouse'), boards.mouse, { count: 5, highlight: saved, empty: 'Nobody yet' });
-  fillBoard(byId('top-touch'), boards.touch, { count: 5, highlight: saved, empty: 'Nobody yet' });
+  fillBoard(byId('top-mouse'), boards.mouse, { highlight: saved, empty: 'Nobody yet' });
+  fillBoard(byId('top-touch'), boards.touch, { highlight: saved, empty: 'Nobody yet' });
 });
 
 addEventListener('dblclick', () => {

@@ -125,7 +125,7 @@ function canShare(a, others) {
  */
 function createRound(random, spec, glimpseAt) {
   const kinds = random.shuffle(KINDS.map((_, index) => index)).slice(0, spec.runners);
-  for (;;) {
+  while (true) {
     /** @type {Runner[]} */
     const runners = [];
     for (const kind of kinds) {

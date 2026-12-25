@@ -15,7 +15,8 @@ import { IDLE_RANGE, today } from './storage.js';
 let staff = null;
 
 /**
- * Runs the action on the second press. The question goes away by itself after three seconds.
+ * Runs the action on the second press. The question goes away by itself after three seconds, and a double-click
+ * counts as one press.
  * @param {HTMLButtonElement} button
  * @param {string} question
  * @param {() => void} action
@@ -23,6 +24,7 @@ let staff = null;
 function askTwice(button, question, action) {
   const label = button.textContent ?? '';
   let timer = 0;
+  let asked = 0;
   const calmDown = () => {
     clearTimeout(timer);
     button.textContent = label;
@@ -30,10 +32,12 @@ function askTwice(button, question, action) {
   };
   button.addEventListener('click', () => {
     if (button.classList.contains('sure')) {
+      if (performance.now() - asked < 500) return;
       calmDown();
       action();
       return;
     }
+    asked = performance.now();
     button.textContent = question;
     button.classList.add('sure');
     timer = window.setTimeout(calmDown, 3000);
@@ -92,7 +96,7 @@ const volume = /** @type {HTMLInputElement} */ (byId('volume'));
 const idle = /** @type {HTMLInputElement} */ (byId('idle'));
 
 /** @param {Partial<import('./storage.js').Settings>} change */
-function change(change) {
+function saveSettings(change) {
   if (!staff) return;
   staff.storage.changeSettings(change);
   staff.onChange();
@@ -112,10 +116,10 @@ askTwice(/** @type {HTMLButtonElement} */ (byId('new-day')), 'Clear today\'s boa
   staff?.storage.changeBoard((board) => ({ board: startDay(board, today()), value: undefined }));
   listScores();
 });
-soundBox.addEventListener('change', () => change({ sound: soundBox.checked }));
-volume.addEventListener('input', () => change({ volume: Number(volume.value) }));
+soundBox.addEventListener('change', () => saveSettings({ sound: soundBox.checked }));
+volume.addEventListener('input', () => saveSettings({ volume: Number(volume.value) }));
 idle.addEventListener('input', () => {
-  change({ idleLimit: Number(idle.value) });
+  saveSettings({ idleLimit: Number(idle.value) });
   showIdle();
 });
 setInterval(() => { if (dialog.open) showStatus(); }, 1000);

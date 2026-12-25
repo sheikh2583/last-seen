@@ -20,6 +20,8 @@ export class Storage {
   constructor() {
     /** What staff should know, or empty. */
     this.trouble = '';
+    /** The last change did not reach the disk, so the copy in memory is the newer one. */
+    this.ahead = false;
     this.board = this.readBoard();
     /** @type {Settings} */
     this.settings = this.readSettings();
@@ -62,10 +64,10 @@ export class Storage {
    * @returns {T}
    */
   changeBoard(change) {
-    const text = this.read(BOARD);
+    const text = this.ahead ? null : this.read(BOARD);
     const { board, value } = change((text && parseBoard(text)) || this.board);
     this.board = board;
-    this.write(BOARD, JSON.stringify(board));
+    this.ahead = !this.write(BOARD, JSON.stringify(board));
     return value;
   }
 
@@ -96,12 +98,15 @@ export class Storage {
   /**
    * @param {string} key
    * @param {string} text
+   * @returns {boolean} whether it was kept
    */
   write(key, text) {
     try {
       localStorage.setItem(key, text);
+      return true;
     } catch {
       this.trouble = 'This browser will not store scores. They will be lost when the window closes.';
+      return false;
     }
   }
 }

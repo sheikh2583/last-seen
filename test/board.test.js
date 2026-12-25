@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addEntry, createBoard, parseBoard, rankFor, removeEntry, startDay, toCsv, topEntries } from '../src/core/board.js';
+import { addEntry, boardLines, createBoard, parseBoard, rankFor, removeEntry, startDay, toCsv, topEntries } from '../src/core/board.js';
 import { checkName, cleanName } from '../src/core/names.js';
 
 /**
@@ -12,7 +12,7 @@ const entry = (name, score, pointer = 'mouse') => ({
   name, score, pointer, averageMiss: 64, bestMiss: null, at: '2026-01-02T03:04:05.000Z',
 });
 
-/** @param {ReturnType<typeof entry>[]} entries */
+/** @param {...ReturnType<typeof entry>} entries */
 function boardOf(...entries) {
   return entries.reduce((board, item) => addEntry(board, item).board, createBoard('2026-01-02'));
 }
@@ -23,6 +23,14 @@ test('mouse and touch are ranked apart', () => {
   assert.deepEqual(topEntries(board, 'touch').map((e) => e.name), ['BEE']);
   assert.equal(rankFor(board, 'mouse', 600), 2);
   assert.equal(rankFor(board, 'touch', 600), 2);
+});
+
+test('a board on screen always includes the score just saved', () => {
+  const board = boardOf(...[900, 800, 700, 600, 500].map((score) => entry('ANY', score)), entry('LOW', 100));
+  assert.deepEqual(boardLines(board, 'mouse', 3).map((line) => line.place), [1, 2, 3]);
+  assert.deepEqual(boardLines(board, 'mouse', 3, 6).map((line) => [line.place, line.score]), [[1, 900], [2, 800], [6, 100]]);
+  assert.deepEqual(boardLines(board, 'mouse', 3, 2).map((line) => line.place), [1, 2, 3]);
+  assert.deepEqual(boardLines(board, 'touch', 3, 6), []);
 });
 
 test('on a tie the earlier score stays ahead, and the rank shown agrees', () => {
