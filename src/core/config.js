@@ -49,11 +49,11 @@ export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1, latest: 4.1 });
 
 /** Each round changes one thing. @type {readonly RoundSpec[]} */
 export const ROUNDS = Object.freeze([
-  { hint: 'Tap where the runner is now', speed: 160, cover: 4, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { hint: 'Faster', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { hint: 'The clouds part once, but looking costs your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
+  { hint: 'Keep track of the runner', speed: 160, cover: 4, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'Faster. Waiting pays more', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'A glimpse will reset your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
   { hint: 'Runners turn at towers', speed: 190, cover: 4.5, runners: 1, turn: true, glimpse: true, weight: 1 },
-  { hint: 'Two runners. You find out which one later', speed: 180, cover: 4.5, runners: 2, turn: true, glimpse: true, weight: 1 },
+  { hint: 'Watch both. We ask for one', speed: 180, cover: 4.5, runners: 2, turn: true, glimpse: true, weight: 1 },
   { hint: 'Three runners, double points', speed: 160, cover: 4.5, runners: 3, turn: true, glimpse: true, weight: 2 },
 ]);
 

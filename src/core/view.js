@@ -1,4 +1,4 @@
-import { KINDS, ROUNDS, TIMING } from './config.js';
+import { KINDS, ROUNDS, SCORING, TIMING } from './config.js';
 import { runnerAt, SEEN } from './layout.js';
 import { distance, slicePath } from './path.js';
 import { multiplierAt } from './scoring.js';
@@ -185,4 +185,24 @@ export function viewKey(view) {
 /** @param {number} kind */
 export function kindName(kind) {
   return KINDS[kind].name;
+}
+
+/**
+ * Moves a view on by itself between messages, so the crowd window runs smoothly on what it was last told. It never
+ * passes the end of the phase: what comes next has to arrive from the player's window.
+ * @param {View} view
+ * @param {number} seconds
+ * @returns {View}
+ */
+export function advanceView(view, seconds) {
+  const clock = Math.min(view.length, view.clock + seconds);
+  const moved = clock - view.clock;
+  const climb = (SCORING.multiplierEnd - SCORING.multiplierStart) / SCORING.multiplierTime;
+  const climbing = view.phase === 'cover' && view.gap === null && view.multiplier !== null;
+  return {
+    ...view,
+    clock,
+    multiplier: climbing ? Math.min(SCORING.multiplierEnd, (view.multiplier ?? 1) + climb * moved) : view.multiplier,
+    reveal: view.reveal && { ...view.reveal, clock: view.reveal.clock + moved },
+  };
 }
