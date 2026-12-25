@@ -6,6 +6,14 @@ import { RUNNERS } from './palette.js';
 export const LAST_CALL = 1;
 
 /**
+ * How far into that warning a view is, in quarters of a second; -1 before it.
+ * @param {{phase: string, clock: number, length: number}} view
+ */
+export function warningStep({ phase, clock, length }) {
+  return phase === 'cover' ? Math.max(-1, Math.floor((clock - length + LAST_CALL) * 4 + 1e-9)) : -1;
+}
+
+/**
  * Sets lettering on an element, and does nothing if it already says that. The plain words stay beside the drawing
  * for screen readers and for anything that reads the page as text.
  * @param {HTMLElement} element
