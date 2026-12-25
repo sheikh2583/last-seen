@@ -45,6 +45,11 @@ ol, ul { list-style: none; padding: 0; }
 
 /* The stage is 1920 x 1080 on a booth screen, and another shape on a phone: see src/view/frame.js. */
 #stage {
+  /* Room for a notch or a home bar, in stage units; stage.js puts the real figures in. */
+  --in-top: 0px;
+  --in-right: 0px;
+  --in-bottom: 0px;
+  --in-left: 0px;
   position: absolute;
   width: 1920px;
   height: 1080px;
