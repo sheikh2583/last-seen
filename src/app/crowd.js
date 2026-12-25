@@ -50,7 +50,7 @@ function wordsFor({ screen, view, result, saved }) {
     };
   }
   if (view.phase === 'cover') {
-    return { line: 'Shout a square', subline: `Where is the ${kindName(view.target ?? 0)} now?`, kind: view.target };
+    return { line: 'Shout a spot, like D2', subline: `Where is the ${kindName(view.target ?? 0)} now?`, kind: view.target };
   }
   return { line: `Round ${view.round + 1} of ${view.rounds}`, subline: view.hint };
 }

@@ -135,14 +135,15 @@ export function frameFor(width, height, safe = NONE, phones = true) {
  * @returns {Point} the sign's top left corner
  */
 export function clearestSpot(sign, area, points) {
-  const spots = [area.bottom - sign.height, area.top, (area.top + area.bottom - sign.height) / 2].flatMap((y, down) => (
-    [(area.left + area.right - sign.width) / 2, area.left, area.right - sign.width].map((x, across) => ({
-      x, y, cost: down * 0.2 + (across ? 0.1 : 0),
-    }))
-  ));
+  // Bottom and centre look best, so the other places start with a small handicap.
+  const across = [0.5, 0, 1, 0.25, 0.75].map((along, i) => ({ x: area.left + (area.right - area.left - sign.width) * along, cost: i * 0.1 }));
+  const down = [1, 0, 0.5, 0.75, 0.25].map((along, i) => ({ y: area.top + (area.bottom - area.top - sign.height) * along, cost: i * 0.2 }));
+  const spots = down.flatMap(({ y, cost }) => across.map((spot) => ({ x: spot.x, y, cost: cost + spot.cost })));
   for (const spot of spots) {
     for (const { x, y, matters } of points) {
-      if (x > spot.x - 60 && x < spot.x + sign.width + 60 && y > spot.y - 60 && y < spot.y + sign.height + 60) spot.cost += matters;
+      const outside = Math.max(spot.x - x, x - spot.x - sign.width, spot.y - y, y - spot.y - sign.height);
+      // Under the sign is worse than close beside it.
+      if (outside < 60) spot.cost += outside < 0 ? matters * 2 : matters;
     }
   }
   const { x, y } = spots.reduce((best, spot) => (spot.cost < best.cost ? spot : best));

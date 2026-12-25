@@ -2,7 +2,7 @@
  * Keeps a copy of the whole game in the browser, so the booth carries on when the Wi-Fi does not.
  * tools/build-pages.js replaces the version with a hash of the files; test/offline.test.js checks the list.
  */
-const VERSION = '996bf671ac';
+const VERSION = '821cd254c1';
 const CACHE = `last-to-know-${VERSION}`;
 const FILES = [
   './',
@@ -34,6 +34,7 @@ const FILES = [
   'src/view/frame.js',
   'src/view/hud.js',
   'src/view/lettering.js',
+  'src/view/pace.js',
   'src/view/palette.js',
   'src/view/stage.js',
   'src/view/verdict.js',

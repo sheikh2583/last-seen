@@ -16,6 +16,7 @@ import { advance, createSession, currentRound, summarise, tap } from './session.
  * @property {Screen} screen
  * @property {import('./session.js').Session} session the play, or the demonstration behind the attract screen
  * @property {Demo | null} demo how the demonstration will play; null while a person is playing
+ * @property {import('./session.js').Pointer} hand what the player started with
  * @property {number} idle seconds since anyone touched anything
  * @property {number} shown seconds on this screen
  * @property {string} name letters typed so far
@@ -53,6 +54,7 @@ export function createKiosk(seed) {
       dx: random.normal(0, 30),
       dy: random.normal(0, 30),
     })),
+    hand: 'mouse',
     idle: 0,
     shown: 0,
     name: '',
@@ -65,10 +67,11 @@ export function createKiosk(seed) {
 /**
  * Starts a play. Nothing is carried over from whatever came before.
  * @param {number} seed
+ * @param {import('./session.js').Pointer} [hand]
  * @returns {Kiosk}
  */
-export function startPlay(seed) {
-  return { ...createKiosk(seed), screen: 'play', demo: null };
+export function startPlay(seed, hand = 'mouse') {
+  return { ...createKiosk(seed), screen: 'play', demo: null, hand };
 }
 
 /**
@@ -113,7 +116,7 @@ export function advanceKiosk(kiosk, seconds, { crowd, idleLimit, newSeed }) {
       if (next.idle >= limitFor(kiosk, idleLimit)) return createKiosk(newSeed());
       const session = advance(kiosk.session, seconds, { crowd });
       return session.phase === 'done'
-        ? { ...next, session, screen: 'result', shown: 0, idle: 0, summary: summarise(session) }
+        ? { ...next, session, screen: 'result', shown: 0, idle: 0, summary: summarise(session, kiosk.hand) }
         : { ...next, session };
     }
     case 'result':

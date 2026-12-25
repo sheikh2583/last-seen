@@ -5,12 +5,13 @@ import {
 import { SCORING } from '../core/config.js';
 import { formatMetres } from '../core/scoring.js';
 import { kindName, viewFor, viewKey } from '../core/view.js';
-import { Arena, REVEAL } from '../view/arena.js';
+import { Arena, REVEAL, SHARPNESS } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
 import { frameFor, toCourt } from '../view/frame.js';
 import {
   badge, byId, chaseText, drawFinale, drawFuse, formatScore, LAST_CALL, ordinal, write, writeAll,
 } from '../view/hud.js';
+import { Pace } from '../view/pace.js';
 import { everyFrame, fitStage } from '../view/stage.js';
 import { drawVerdict } from '../view/verdict.js';
 import { PlayerLink } from './link.js';
@@ -26,8 +27,6 @@ const REMIND = 0.4;
 const NOTE = 1.3;
 /** The final score counts up between these times on the result screen. */
 const COUNT = Object.freeze({ from: 0.3, to: 1.4 });
-/** Slower than this, frame after frame, and the drawing gets coarser. */
-const SLOW_FRAME = 0.024;
 
 const query = new URLSearchParams(location.search);
 /** Test runs can speed the clock up. Everything else behaves as it does at a booth. */
@@ -51,12 +50,11 @@ let arrived = 0;
 let frame = frameFor(innerWidth, innerHeight);
 /** What the player is using, until a call settles which board the play belongs to. @type {import('../core/session.js').Pointer} */
 let hand = 'mouse';
-/** A word to the player in place of the prompt. */
-let note = { text: '', until: 0 };
+/** Why the last tap was not a call, for a moment afterwards. */
+let note = { early: false, until: 0 };
 let counted = -1;
 let hurried = -1;
-let pace = 1 / 60;
-let paceFor = 0;
+const pace = new Pace(SHARPNESS.length);
 
 function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -76,7 +74,7 @@ function begin() {
   if (kiosk.screen !== 'attract' || arrived < SETTLE) return;
   sound.wake();
   sound.begin();
-  kiosk = startPlay(newSeed());
+  kiosk = startPlay(newSeed(), hand);
 }
 
 /**
@@ -92,16 +90,16 @@ function tapCourt(event) {
     sound.lock();
     navigator.vibrate?.(25);
   } else if (phase === 'cover' && !onCourt(at)) {
-    tell('Tap on the court');
+    tell(false);
   } else if (phase === 'intro' || phase === 'watch' || phase === 'closing') {
-    tell('Wait for the clouds');
+    tell(true);
   }
 }
 
-/** @param {string} text */
-function tell(text) {
+/** @param {boolean} early before the clouds closed, rather than off the court */
+function tell(early) {
   sound.wait();
-  note = { text, until: performance.now() + (NOTE * 1000) / speed };
+  note = { early, until: performance.now() + (NOTE * 1000) / speed };
 }
 
 /** The board this play is heading for: one call by mouse decides it. */
@@ -120,10 +118,18 @@ stage.addEventListener('pointerdown', (event) => {
     tapCourt(event);
   } else {
     kiosk = touchKiosk(kiosk);
+    const button = buttonAt(event);
+    if (button && arrived >= SETTLE) held.set(event.pointerId, button);
   }
 });
 stage.addEventListener('pointermove', () => { kiosk = touchKiosk(kiosk); });
-stage.addEventListener('pointerup', () => sound.wake());
+stage.addEventListener('pointerup', (event) => {
+  sound.wake();
+  const button = held.get(event.pointerId);
+  held.delete(event.pointerId);
+  if (button && button === buttonAt(event)) actions.get(button)?.();
+});
+stage.addEventListener('pointercancel', (event) => held.delete(event.pointerId));
 // A button pressed by mouse or finger lets go of the keyboard, so Enter still means Save.
 stage.addEventListener('click', (event) => {
   if (event.detail && document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -132,10 +138,30 @@ addEventListener('contextmenu', (event) => event.preventDefault());
 // Safari zooms on a pinch whatever the page says about it.
 addEventListener('gesturestart', (event) => event.preventDefault());
 
-/** @param {() => void} action */
-const onceSettled = (action) => () => {
-  if (arrived >= SETTLE) action();
-};
+/* A browser sends no click while another finger, or a palm, rests on the screen. So buttons are pressed by the pointer
+   that went down and came up on them, and clicks count only when they come from the keyboard. */
+
+/** @type {Map<HTMLElement, () => void>} */
+const actions = new Map();
+/** Which button each pointer went down on. @type {Map<number, HTMLElement>} */
+const held = new Map();
+
+/** @param {PointerEvent} event */
+function buttonAt({ clientX, clientY }) {
+  const button = document.elementFromPoint(clientX, clientY)?.closest('button');
+  return button && !button.disabled && actions.has(button) ? button : null;
+}
+
+/**
+ * @param {HTMLElement} button
+ * @param {() => void} action
+ */
+function onPress(button, action) {
+  actions.set(button, action);
+  button.addEventListener('click', ({ detail }) => {
+    if (!detail && arrived >= SETTLE) action();
+  });
+}
 
 /** @param {string} letter */
 function press(letter) {
@@ -183,14 +209,14 @@ function buildKeys() {
     const key = document.createElement('button');
     key.type = 'button';
     write(key, letter);
-    key.addEventListener('click', onceSettled(() => press(letter)));
+    onPress(key, () => press(letter));
     keys.append(key);
   }
   const wipe = document.createElement('button');
   wipe.type = 'button';
   wipe.className = 'delete';
   write(wipe, 'Delete');
-  wipe.addEventListener('click', onceSettled(erase));
+  onPress(wipe, erase);
   keys.append(wipe);
 }
 
@@ -198,9 +224,9 @@ byId('play').addEventListener('click', begin);
 byId('watch').addEventListener('click', () => {
   if (!openCrowd()) write(byId('watch'), 'Allow pop-ups, then press again');
 });
-byId('save').addEventListener('click', onceSettled(save));
-byId('skip').addEventListener('click', onceSettled(finish));
-byId('next').addEventListener('click', onceSettled(finish));
+onPress(byId('save'), save);
+onPress(byId('skip'), finish);
+onPress(byId('next'), finish);
 
 addEventListener('keydown', (event) => {
   if (document.querySelector('dialog[open]')) return;
@@ -275,16 +301,17 @@ function drawHud(view) {
  * @returns {{text: string, kind: number | null}}
  */
 function promptFor(view) {
-  if (performance.now() < note.until && view.phase !== 'hold' && view.phase !== 'reveal') return { text: note.text, kind: null };
+  const noted = performance.now() < note.until;
   switch (view.phase) {
     case 'cover':
-      return { text: `Tap where the ${kindName(view.target ?? 0)} is`, kind: view.target };
+      // Whatever else there is to say, this is the only place that names the runner.
+      return { text: `${noted && !note.early ? 'On the court: the' : 'Tap where the'} ${kindName(view.target ?? 0)}${noted && !note.early ? '' : ' is'}`, kind: view.target };
     case 'hold':
       return { text: (view.call ? 'Locked in.' : 'Too late.') + (link.connected ? ' The crowd can see it' : ''), kind: null };
     case 'reveal':
       return { text: `There is the ${kindName(view.target ?? 0)}`, kind: view.target };
     default:
-      return { text: view.hint, kind: null };
+      return { text: noted && note.early ? 'Wait for the clouds' : view.hint, kind: null };
   }
 }
 
@@ -357,7 +384,7 @@ function playSounds(view) {
     else sound.climb(1 + step * 0.25);
   }
   tick = step;
-  const late = covered ? Math.floor((LAST_CALL - view.length + view.clock) * 4) : -1;
+  const late = covered ? Math.max(-1, Math.floor((LAST_CALL - view.length + view.clock) * 4)) : -1;
   if (late > hurried) sound.hurry(late);
   hurried = late;
   if (key === heardKey) return;
@@ -420,20 +447,6 @@ function offerCrowd() {
   byId('watch-note').hidden = !wanted || !alone;
 }
 
-/**
- * Watches the pace, and draws fewer pixels once slow frames are the rule. One late frame, as after the window was
- * hidden, is not enough.
- * @param {number} seconds
- */
-function keepPace(seconds) {
-  pace += (seconds - pace) * 0.05;
-  paceFor = pace > SLOW_FRAME ? paceFor + seconds : 0;
-  if (paceFor < 1) return;
-  paceFor = 0;
-  pace = 1 / 60;
-  arena.ease();
-}
-
 /** @param {number} now */
 function draw(now) {
   const view = viewFor(kiosk.session, 'player');
@@ -468,13 +481,17 @@ fitStage(stage, (next) => {
   arena.fit(next);
 });
 everyFrame((seconds, now) => {
-  keepPace(seconds);
+  // The browser check takes its pictures with several games running at once, and wants them sharp.
+  if (!query.has('sharp')) arena.drawAt(pace.frame(seconds));
   const before = kiosk.screen;
   kiosk = advanceKiosk(kiosk, seconds * speed, {
     crowd: link.connected, idleLimit: storage.settings.idleLimit, newSeed,
   });
   arrived = kiosk.screen === stage.dataset.screen ? arrived + seconds * speed : 0;
-  if (kiosk.screen === 'attract' && (before !== 'attract' || kiosk.session.clock === 0)) storage.turnDay();
+  if (kiosk.screen === 'attract' && (before !== 'attract' || kiosk.session.clock === 0)) {
+    storage.turnDay();
+    pace.rest();
+  }
   draw(now);
   tellCrowd(now);
 });

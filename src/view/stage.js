@@ -21,7 +21,8 @@ export function fitStage(stage, onFit, phones = true) {
     last = key;
     const frame = frameFor(box.width, box.height, { top, right, bottom, left }, phones);
     stage.dataset.layout = frame.kind;
-    stage.classList.toggle('short', frame.kind === 'tall' ? frame.height < 1860 : frame.kind === 'low' && frame.width < 2200);
+    stage.classList.toggle('short', frame.kind === 'tall' ? frame.height < 1960 : frame.kind === 'low' && frame.width < 2200);
+    stage.classList.toggle('squat', frame.kind === 'tall' && frame.height < 1560);
     stage.style.width = `${frame.width}px`;
     stage.style.height = `${frame.height}px`;
     stage.style.transform = `translate(${frame.left}px, ${frame.top}px) scale(${frame.scale})`;
