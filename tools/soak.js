@@ -98,16 +98,17 @@ async function play(robot, kind, random) {
   }
   if (ended.name) throw new Error('the last player\'s letters were still there');
   if (kind === 'skip') {
-    await page.until('lastToKnow.kiosk.shown > 0.5');
+    await robot.settled();
     await robot.press('#skip');
   } else {
-    await page.until('lastToKnow.kiosk.shown > 0.5');
+    await robot.settled();
     // Someone still hammering when the result appears can type a letter or two. They are the player's own.
     while (await page.run(`lastToKnow.kiosk.name !== ''`)) await robot.press('#keys .delete');
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const length = kind === 'leave at the name' ? 1 + random.index(2) : 3;
     await robot.spell(Array.from({ length }, () => letters[random.index(26)]).join(''));
     if (kind === 'leave at the name') return kind;
+    const typed = await page.run('lastToKnow.kiosk.name');
     await robot.press('#save');
     await sleep(30);
     if (await page.run('lastToKnow.kiosk.refused')) {
@@ -115,9 +116,11 @@ async function play(robot, kind, random) {
       await robot.spell('XYZ');
       await robot.press('#save');
     }
-    await robot.arrive('board', 5);
+    await robot.arrive('board', 5).catch((error) => {
+      throw new Error(`${error.message}, with "${typed}" typed`);
+    });
     if (random.next() < 0.5) {
-      await page.until('lastToKnow.kiosk.shown > 0.5');
+      await robot.settled();
       await robot.press('#next');
     }
   }

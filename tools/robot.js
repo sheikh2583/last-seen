@@ -98,7 +98,7 @@ export class Robot {
   async start() {
     await this.arrive('attract');
     // Straight after "Next player" the page still carries the last screen's mark for a frame, so ask the game as well.
-    await this.wait(`lastToKnow.kiosk.shown > 0.5 && document.getElementById('stage').dataset.settled === 'yes'`, 5);
+    await this.settled();
     await this.press('#play');
     await this.arrive('play', 1);
   }
@@ -116,9 +116,15 @@ export class Robot {
     })()`, 90);
     // When the clock runs fast the clouds can clear before the robot moves. A tap then would land on whatever came next.
     const truth = await this.page.run(TRUTH);
-    if (!truth) return;
-    const { x, y } = truth;
-    await this.tap(Math.min(1880, Math.max(40, x + off.x)), Math.min(1050, Math.max(160, y + off.y)));
+    if (!truth) return null;
+    const aim = { x: Math.min(1880, Math.max(40, truth.x + off.x)), y: Math.min(1050, Math.max(160, truth.y + off.y)) };
+    await this.tap(aim.x, aim.y);
+    return aim;
+  }
+
+  /** Waits until a new screen takes presses: for its first moment the game ignores them, so a stray tap does nothing. */
+  settled() {
+    return this.wait(`lastToKnow.kiosk.shown > 0.5 && document.getElementById('stage').dataset.settled === 'yes'`, 5);
   }
 
   /**
@@ -126,7 +132,7 @@ export class Robot {
    * @param {string} name
    */
   async spell(name) {
-    await this.page.until('lastToKnow.kiosk.shown > 0.5');
+    await this.settled();
     for (const letter of name) await this.press(`#keys button:nth-child(${letter.charCodeAt(0) - 64})`);
     await sleep(40);
   }
@@ -134,7 +140,8 @@ export class Robot {
   /** @returns {Promise<string[]>} */
   async leftovers() {
     await this.arrive('attract');
-    await sleep(40);
+    // What is on the page is drawn a frame after the game has moved on, and a frame can take a while on a busy computer.
+    await this.page.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
     return this.page.run(LEFTOVERS);
   }
 }

@@ -296,6 +296,18 @@ const LAYOUT = `(() => {
   return { outside, smallest: Math.min(999, ...small), scrolls: scrollWidth > innerWidth || scrollHeight > innerHeight || scrollX || scrollY };
 })()`;
 
+/** Holds the score at its largest, as when it lands, and names every button that something else then covers. */
+const COVERED = `(() => {
+  const swell = document.querySelector('#total .lettering').animate([{ transform: 'scale(1.8)' }, { transform: 'scale(1.8)' }], 1e6);
+  const covered = [...document.querySelectorAll('#result button')].filter((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    return [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]
+      .some(([x, y]) => !button.contains(document.elementFromPoint(left + width * x, top + height * y)));
+  }).map((button) => button.textContent);
+  swell.cancel();
+  return covered;
+})()`;
+
 /**
  * One whole play on one size of screen. In round 3 the screen is turned under cloud, the call is made on the turned
  * screen, and then it is turned back.
@@ -322,6 +334,7 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
     await page.until(`document.getElementById('prompt').textContent.includes('Wait')`, 1).catch(() => {});
     const early = await page.run(`document.getElementById('prompt').textContent.trim()`);
     let turned = false;
+    let turnedTo = '';
     for (let round = 0; round < 6; round++) {
       if (round === 2) {
         await robot.wait(`lastToKnow.kiosk.session.round === 2 && lastToKnow.kiosk.session.phase === 'cover'`, 20);
@@ -329,10 +342,12 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
         await page.resize(height, width, fingers ? 2 : 1);
         await page.until(`Math.abs(lastToKnow.frame.width * lastToKnow.frame.scale - ${height}) < 2`, 5);
         await look();
-        await robot.call(2, { after: 0.9 });
-        const after = await page.run(`(({ screen, session }) => ({ screen, seed: session.layout.seed, round: session.round, miss: session.results[2]?.miss }))(lastToKnow.kiosk)`);
+        const aim = await robot.call(2, { after: 0.9 });
+        const after = await page.run(`(({ screen, session }) => ({ screen, seed: session.layout.seed, round: session.round, call: session.results[2]?.call }))(lastToKnow.kiosk)`);
         await page.resize(width, height, fingers ? 2 : 1);
-        turned = after.screen === 'play' && after.seed === before.seed && after.round === 2 && after.miss !== undefined && after.miss !== null && after.miss < 60;
+        const off = aim && after.call ? Math.hypot(after.call.x - aim.x, after.call.y - aim.y) : null;
+        turnedTo = `round ${after.round + 1}, the call ${off === null ? 'missing' : `${off.toFixed(1)} units from where it was aimed`}`;
+        turned = after.screen === 'play' && after.seed === before.seed && after.round === 2 && off !== null && off < 4;
       } else {
         await robot.call(round, { after: 1.3, off: { x: [0, 30, 0, 80, 40, 12][round], y: [0, -20, 0, 25, 170, 6][round] } });
       }
@@ -347,6 +362,8 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
     }
     await robot.arrive('result');
     await robot.wait('lastToKnow.kiosk.shown > 1.8', 4);
+    /** @type {string[]} */
+    const covered = await page.run(COVERED);
     await robot.spell('ZOE');
     await look();
     await shot('result');
@@ -363,9 +380,10 @@ async function size(url, { name, width, height, touch: fingers, shots }) {
     return [
       check(`${where}: a whole play, saved on the right board, and clean for the next`, right && !left.length && !page.problems.length,
         [`${saved.score} points`, ...left, ...page.problems].join('; ')),
-      check(`${where}: turned in the middle of a round, it is the same round with the runner in the same place`, turned),
+      check(`${where}: turned in the middle of a round, it is the same round and a call lands where it was aimed`, turned, turnedTo),
       check(`${where}: nothing cut off, nothing scrolls, every button at least 44 px`,
         !outside.length && !looks.some((seen) => seen.scrolls) && smallest >= 44, [`smallest ${smallest.toFixed(0)} px`, ...outside].join('; ')),
+      check(`${where}: no button is covered while the score lands`, covered.length === 0, covered.length ? `covered: ${covered.join(' ')}` : ''),
       check(`${where}: a tap before the clouds close is answered`, early === 'Wait for the clouds', early),
     ];
   } finally {
@@ -393,7 +411,27 @@ async function people(url) {
     for (let round = 0; round < 6; round++) await robot.call(round);
     await robot.arrive('result');
     const fresh = await page.run(`lastToKnow.kiosk.name === '' && [...document.querySelectorAll('#name > span')].every((slot) => !slot.textContent)`);
-    await page.until('lastToKnow.kiosk.shown > 0.5');
+    await robot.settled();
+    // Holds Save grey, as it is until the frame after the third letter.
+    await page.run(`(() => {
+      const button = document.getElementById('save');
+      button.setAttribute('disabled', '');
+      Object.defineProperty(button, 'disabled', { configurable: true, get: () => true, set() {} });
+    })()`);
+    await robot.spell('SK');
+    await robot.press('#save');
+    await sleep(60);
+    const short = await page.run(`lastToKnow.kiosk.screen === 'result'`);
+    await robot.spell('Y');
+    await robot.press('#save');
+    await sleep(60);
+    const quick = await page.run(`lastToKnow.kiosk.screen === 'board' && lastToKnow.board.today.entries.at(-1).name === 'SKY'`);
+    await page.run(`delete document.getElementById('save').disabled`);
+    await robot.arrive('attract');
+    await robot.start();
+    for (let round = 0; round < 6; round++) await robot.call(round);
+    await robot.arrive('result');
+    await robot.settled();
     // Both taps from inside the page: the pause that catches the second is only 75 ms long at this speed.
     await page.run(`(async () => {
       const second = () => document.getElementById('play').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
@@ -423,8 +461,9 @@ async function people(url) {
       check('Walking off in the middle of a play warns, then resets', midPlay.length === 0, midPlay.join(', ')),
       check('Walking off with a name half typed resets and saves nothing', atResult.length === 0 && unsaved === 5, atResult.join(', ')),
       check('The next result has no letters left from the last player', fresh === true),
+      check('Save pressed before it has lit up still counts, and two letters are not enough', short === true && quick === true, `two letters kept back: ${short}, three saved: ${quick}`),
       check('Tapping Skip twice does not start a game for nobody', bounced === true),
-      check('Removing a score takes a second, separate press', once === 5 && twice === 4, `${once} scores after a double-click, ${twice} after one more press`),
+      check('Removing a score takes a second, separate press', once === 6 && twice === 5, `${once} scores after a double-click, ${twice} after one more press`),
       check('Starting a new day clears the board', cleared === true),
       check('The staff run reported no error', page.problems.length === 0, page.problems.join('; ')),
     ];
