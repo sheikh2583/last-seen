@@ -1,6 +1,6 @@
 # Last Seen: design
 
-A 90-second booth game about map awareness. You see where they were. You have to know where they are.
+A one-minute booth game about map awareness. You see where they were. You have to know where they are.
 
 Entry for Cloud9 x JetBrains: Sky's The Limit 2026, Category 3 (Event Mini Game).
 

@@ -1,7 +1,7 @@
 {
   "name": "last-seen",
   "version": "1.0.0",
-  "description": "A 90-second booth game about map awareness. You see where they were. You have to know where they are.",
+  "description": "A one-minute booth game about map awareness. You see where they were. You have to know where they are.",
   "license": "MIT",
   "private": true,
   "type": "module",

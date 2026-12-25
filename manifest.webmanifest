@@ -1,7 +1,7 @@
 {
   "name": "Last Seen",
   "short_name": "Last Seen",
-  "description": "A 90-second booth game about map awareness.",
+  "description": "A one-minute booth game about map awareness.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

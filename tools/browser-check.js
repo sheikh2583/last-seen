@@ -129,6 +129,8 @@ async function secrecy(url) {
     await sleep(500);
     await Promise.all([picture(page, 'board'), picture(crowd, 'crowd-board')]);
     const saved = await page.run('lastSeen.board.today.entries.at(-1)');
+    await robot.press('#next');
+    const left = await robot.leftovers();
 
     /** @type {{round: number, phase: string, gap: boolean, found: number}[]} */
     const crowdSaw = await crowd.run('seen');
@@ -160,7 +162,7 @@ async function secrecy(url) {
       check('The player is not shown the answer during that wait', holding.length > 30 && holding.every(({ found }) => found === 0),
         `${holding.length} frames sampled`),
       check('A mouse score goes on the mouse board', saved.name === 'JOY' && saved.pointer === 'mouse'),
-      check('Next player starts clean', (await robot.leftovers()).length === 0, (await robot.leftovers()).join(', ')),
+      check('Next player starts clean', left.length === 0, left.join(', ')),
       check('Neither window reported an error', page.problems.length + crowd.problems.length === 0, [...page.problems, ...crowd.problems].join('; ')),
     ];
   } finally {
@@ -201,11 +203,12 @@ async function touch(url) {
     await robot.arrive('board', 5);
     const saved = await page.run('lastSeen.board.today.entries.at(-1)');
     await robot.press('#next');
+    const left = await robot.leftovers();
     return [
       check('A name on the blocklist is refused and can be replaced', refused === true),
       check('A touch score goes on the touch board', saved.name === 'SKY' && saved.pointer === 'touch'),
       check('Every key on a 1180 x 820 tablet is at least 44 px', Math.min(...sizes) >= 44, `smallest ${Math.min(...sizes).toFixed(0)} px`),
-      check('Next player starts clean after touch', (await robot.leftovers()).length === 0, (await robot.leftovers()).join(', ')),
+      check('Next player starts clean after touch', left.length === 0, left.join(', ')),
       check('The touch window reported no error', page.problems.length === 0, page.problems.join('; ')),
     ];
   } finally {
