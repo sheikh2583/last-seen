@@ -19,34 +19,27 @@ Runners cross an arena seen from above. Clouds roll in and hide them, but they k
 
 It practises one thing competitive players do all match: glance at the map, remember it, and predict where someone has gone. We say "practises". We do not claim it makes anyone better at another game.
 
-## Novelty, stated honestly
+## What is different
 
-Predicting a hidden moving target is not new: MIT's Darkball does it, and it is a standard lab task. What we have not found elsewhere is the combination of the wait-or-call bet, the glimpses and a crowd that learns the answer first. Pitch the combination. Never say "first".
+Predicting a hidden moving target is a known and well-tested idea: MIT's Darkball uses it, and it is a standard lab task. What this game adds is the combination: a wait-or-call bet, a glimpse that costs you, and a crowd that learns the answer before the player does. We have not found those three together elsewhere.
 
-## The field
-
-Last year's Event Mini Game winner was Junie's Arcade: three familiar games, registration before play, and a server with a database. Its README mapped every line of the brief to a feature, and it was later used at a real booth.
-
-This year, a loose GitHub search turned up roughly 110 likely rivals. Most are 45 to 90 second aim or reflex games, and many are named "Sky-something". Offline play and a second-screen leaderboard are already common, so they are the entry ticket, not the pitch. What has to carry this entry:
+## What it has to do well
 
 1. A mechanic that is not aim or reflexes.
-2. The crowd reveal, shown working on two screens in the first 15 seconds of the video.
-3. One tap from attract screen to playing. No registration.
-4. A README table mapping each line of the brief to where it is met.
-5. Real people playing, on camera, if we can get it.
-
-Avoid sky puns and the usual sky-blue arcade look in the name and branding.
+2. The crowd reveal, working on two screens.
+3. One tap from the attract screen to playing. No registration.
+4. No sky puns, and none of the usual sky-blue arcade look.
 
 ## Rules
 
 - One tap per round, by mouse or touch. No tutorial; round 1 teaches it with one slow runner in a straight line.
-- Six rounds, about 90 seconds including name entry, never more than three minutes.
-- Difficulty rises by changing one thing at a time: speed, a turn at a wall, a glimpse, a second runner, a third runner. The last round scores double.
+- Six rounds, about a minute and a name, never more than three minutes.
+- Difficulty rises by changing one thing at a time: speed, a glimpse, a turn at a tower, a second runner, a third runner. The last round scores double.
 - With more than one runner, the game names the one to call by colour and shape, after the clouds close.
-- Turns follow visible rules (runners follow lanes and turn at walls), so a miss is the player's mistake, never bad luck.
+- Turns follow visible rules (runners follow painted lanes and turn at towers), so nobody is caught out by something they could not have seen coming. When a glimpse comes is luck, on purpose.
 - No call before the clouds clear scores zero.
 - A glimpse sends the multiplier back to 1x, and it climbs again once the clouds close. (Added in the build, see the end.)
-- Layouts are generated from a seed at matched difficulty, so nobody in the queue can memorise the answers.
+- Layouts are generated from a seed, so nobody in the queue can memorise the answers. The paths are matched for difficulty; the glimpse times are not fully (see the end).
 - Mouse and touch scores go on separate leaderboards, because touch is less precise.
 
 ### Starting numbers, to tune with real players
@@ -87,7 +80,7 @@ The first idea, closeness x time held, was dropped: in simulation, waiting to th
 
 Sky seen from above: daylight, real cloud shapes and long shadows on a pale arena, with runners in strong flat colours and distinct shapes. Deliberately not dark neon, which is what most esports entries use.
 
-## Proof we need, with real numbers
+## Proof, with real numbers
 
 - A soak test: hundreds of automated sessions back to back, reporting frame time, memory and failed resets.
 - A fairness test: a scripted player of fixed skill should score about the same across thousands of generated layouts.
@@ -95,7 +88,7 @@ Sky seen from above: daylight, real cloud shapes and long shadows on a pale aren
 
 ## Use of JetBrains tools
 
-WebStorm is the development environment: run configurations, tests, inspections, refactoring and profiling go through it, partly driven by Claude Code over the IDE's built-in MCP server. Keep an honest log in `docs/jetbrains-log.md` of what each tool actually did, and commit `.idea`. This feeds the tooling explanation and the bonus prize story.
+WebStorm is the development environment: run configurations, tests, inspections, refactoring and profiling go through it, partly driven by Claude Code over the IDE's built-in MCP server. What each tool did is logged in `docs/jetbrains-log.md`, failures included, and `.idea` is committed.
 
 ## Not doing
 
@@ -103,7 +96,7 @@ Online accounts, global leaderboards, multiple game modes, or anything a booth v
 
 ## Changed while building
 
-Simulated players are assumptions, not people. They are good for finding rules that are broken, and that is what they did here.
+Simulated players are assumptions, not people. They are good for finding rules that are broken, and that is what they did here. The figures in the first and third rows come from trial runs of the old rules, which were not kept; the results for the rules in use are in `results/`.
 
 | What | Before | Now | Why |
 |---|---|---|---|
