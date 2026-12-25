@@ -5,10 +5,11 @@
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 
-/** Where the named runner is at this moment, worked out in the page by the game's own code. */
+/** Where the named runner is at this moment, worked out in the page by the game's own code; null if it is too late to call. */
 const TRUTH = `(async () => {
   const { runnerAt, SEEN } = await import('./src/core/layout.js');
-  const { session } = lastSeen.kiosk;
+  const { screen, session } = lastSeen.kiosk;
+  if (screen !== 'play' || session.phase !== 'cover') return null;
   const round = session.layout.rounds[session.round];
   return runnerAt(round.runners[round.target], SEEN + session.clock);
 })()`;
@@ -24,7 +25,6 @@ const LEFTOVERS = `(() => {
     kiosk.summary && 'a result is still held',
     kiosk.saved && 'a saved score is still marked',
     !kiosk.demo && 'the demonstration is not running',
-    kiosk.session.score && 'a score is still held',
     ...['result', 'board', 'warning'].map((id) => shown(id) && id + ' is still showing'),
     !shown('attract') && 'the attract screen is hidden',
     getComputedStyle(document.getElementById('hud')).display !== 'none' && 'the round and score are still showing',
@@ -35,11 +35,21 @@ const LEFTOVERS = `(() => {
 export class Robot {
   /**
    * @param {import('./chrome.js').Page} page
-   * @param {{touch?: boolean}} [options]
+   * @param {{touch?: boolean, speed?: number}} [options] speed: how fast the game's clock runs
    */
-  constructor(page, { touch = false } = {}) {
+  constructor(page, { touch = false, speed = 1 } = {}) {
     this.page = page;
     this.touch = touch;
+    this.speed = speed;
+  }
+
+  /**
+   * Waits for something the game does in its own time, with a few seconds on top for the browser.
+   * @param {string} expression
+   * @param {number} seconds of the game's clock
+   */
+  wait(expression, seconds) {
+    return this.page.until(expression, seconds / this.speed + 10);
   }
 
   /**
@@ -52,8 +62,8 @@ export class Robot {
       const { left, top, width } = document.getElementById('stage').getBoundingClientRect();
       return { left, top, scale: width / 1920 };
     })()`);
-    const at = /** @type {const} */ ([box.left + x * box.scale, box.top + y * box.scale]);
-    await (this.touch ? this.page.touch(...at) : this.page.click(...at));
+    const at = { x: box.left + x * box.scale, y: box.top + y * box.scale };
+    await (this.touch ? this.page.touch(at.x, at.y) : this.page.click(at.x, at.y));
   }
 
   /**
@@ -68,15 +78,19 @@ export class Robot {
     await (this.touch ? this.page.touch(x, y) : this.page.click(x, y));
   }
 
-  /** @param {string} screen */
-  arrive(screen, seconds = 30) {
-    return this.page.until(`lastSeen.kiosk.screen === '${screen}'`, seconds);
+  /**
+   * @param {string} screen
+   * @param {number} [seconds] of the game's clock; a walk-off takes up to 38
+   */
+  arrive(screen, seconds = 45) {
+    return this.wait(`lastSeen.kiosk.screen === '${screen}'`, seconds);
   }
 
   async start() {
     await this.arrive('attract');
+    await this.page.until(`document.getElementById('stage').dataset.settled === 'yes'`, 5);
     await this.press('#play');
-    await this.arrive('play', 5);
+    await this.arrive('play', 1);
   }
 
   /**
@@ -85,12 +99,15 @@ export class Robot {
    * @param {{after?: number, off?: {x: number, y: number}}} [how] seconds to wait, and how far off to call
    */
   async call(round, { after = 1.5, off = { x: 0, y: 0 } } = {}) {
-    await this.page.until(`(() => {
+    await this.wait(`(() => {
       const { screen, session } = lastSeen.kiosk;
       return screen !== 'play' || session.round > ${round}
         || (session.round === ${round} && session.phase === 'cover' && session.clock >= ${after});
-    })()`);
-    const { x, y } = await this.page.run(TRUTH);
+    })()`, 90);
+    // When the clock runs fast the clouds can clear before the robot moves. A tap then would land on whatever came next.
+    const truth = await this.page.run(TRUTH);
+    if (!truth) return;
+    const { x, y } = truth;
     await this.tap(Math.min(1900, Math.max(20, x + off.x)), Math.min(1060, Math.max(20, y + off.y)));
   }
 

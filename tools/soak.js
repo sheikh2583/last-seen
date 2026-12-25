@@ -3,7 +3,7 @@
  * after every one: `npm run soak`. Some players finish and save, some skip, some walk off, some hammer the screen.
  *
  *   npm run soak                                  60 plays, sped up, about a minute
- *   npm run soak -- --plays 600 --windows 4       more of the same
+ *   npm run soak -- --plays 600 --windows 12      more of the same
  *   npm run soak -- --speed 1 --windows 1 --minutes 45
  *
  * Add `--write name` to keep the results in results/name.md.
@@ -25,18 +25,38 @@ function option(name, otherwise) {
   return at < 0 ? otherwise : process.argv[at + 1] ?? otherwise;
 }
 
-const speed = Number(option('speed', '20'));
-const windows = Number(option('windows', '4'));
+const speed = Number(option('speed', '8'));
+const windows = Number(option('windows', '8'));
 const minutes = Number(option('minutes', '0'));
 const plays = Number(option('plays', minutes ? '100000' : '60'));
 const file = option('write', '');
 
-/** Times every frame the page draws, in milliseconds. */
+/** Counts frames by how long they took, in tenths of a millisecond. A fixed size, so that measuring uses no more memory. */
 const FRAMES = `(() => {
-  window.frames = [];
+  window.frames = new Uint32Array(10_000);
   let last = 0;
-  const frame = (now) => { if (last) window.frames.push(now - last); last = now; requestAnimationFrame(frame); };
+  const frame = (now) => {
+    if (last) window.frames[Math.min(9999, Math.round((now - last) * 10))]++;
+    last = now;
+    requestAnimationFrame(frame);
+  };
   requestAnimationFrame(frame);
+})()`;
+
+/** Notes what the game looked like in the frame where one screen gave way to another. Keeps the last few. */
+const CHANGES = `(() => {
+  window.changes = [];
+  let before = lastSeen.kiosk;
+  const look = () => {
+    const { kiosk } = lastSeen;
+    if (kiosk.screen !== before.screen) {
+      window.changes.push({ from: before.screen, to: kiosk.screen, idle: before.idle, name: kiosk.name });
+      if (window.changes.length > 4) window.changes.shift();
+    }
+    before = kiosk;
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
 })()`;
 
 const KINDS = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play', 'leave at the name'];
@@ -54,20 +74,27 @@ async function play(robot, kind, random) {
     return;
   }
   if (kind === 'hammer') {
-    while (await page.run(`lastSeen.kiosk.screen === 'play'`)) await robot.tap(random.between(20, 1900), random.between(20, 1060));
+    while (await page.run(`lastSeen.kiosk.screen === 'play'`)) {
+      await robot.tap(random.between(20, 1900), random.between(20, 1060));
+    }
   } else {
     for (let round = 0; round < 6; round++) {
-      await robot.call(round, { after: random.between(0.3, 3.5), off: { x: random.normal(0, 50), y: random.normal(0, 50) } });
+      const off = { x: random.normal(0, 50), y: random.normal(0, 50) };
+      await robot.call(round, { after: random.between(0.3, 3.5), off });
     }
   }
-  await robot.arrive('result', 120);
-  if (await page.run(`lastSeen.kiosk.name !== '' || document.getElementById('name').textContent !== ''`)) {
-    throw new Error('the last player\'s letters were still there');
-  }
+  await robot.wait(`lastSeen.kiosk.screen !== 'play'`, 90);
+  await page.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
+  const ended = await page.run(`changes.findLast(({ from }) => from === 'play')`);
+  if (ended.to !== 'result') throw new Error(`dropped to ${ended.to} after ${ended.idle.toFixed(1)} s without a touch`);
+  if (ended.name) throw new Error('the last player\'s letters were still there');
   if (kind === 'skip') {
     await page.until('lastSeen.kiosk.shown > 0.5');
     await robot.press('#skip');
   } else {
+    await page.until('lastSeen.kiosk.shown > 0.5');
+    // Someone still hammering when the result appears can type a letter or two. They are the player's own.
+    while (await page.run(`lastSeen.kiosk.name !== ''`)) await robot.press('#keys .delete');
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const length = kind === 'leave at the name' ? 1 + random.index(2) : 3;
     await robot.spell(Array.from({ length }, () => letters[random.index(26)]).join(''));
@@ -91,7 +118,9 @@ async function play(robot, kind, random) {
 async function measure(page) {
   await page.send('HeapProfiler.collectGarbage');
   const { metrics } = await page.send('Performance.getMetrics');
-  const get = (/** @type {string} */ name) => metrics.find((/** @type {{name: string}} */ metric) => metric.name === name)?.value ?? 0;
+  /** @type {Map<string, number>} */
+  const values = new Map(metrics.map((/** @type {{name: string, value: number}} */ { name, value }) => [name, value]));
+  const get = (/** @type {string} */ name) => values.get(name) ?? 0;
   return { heap: get('JSHeapUsedSize') / 1e6, nodes: get('Nodes'), listeners: get('JSEventListeners') };
 }
 
@@ -107,11 +136,12 @@ async function machine(url, index, count) {
   try {
     const crowd = await chrome.open(`${url}crowd.html?test`, { width: 1280, height: 720 });
     const page = await chrome.open(`${url}?test&speed=${speed}`);
-    const robot = new Robot(page);
+    const robot = new Robot(page, { speed });
     await page.send('Performance.enable');
     await crowd.send('Performance.enable');
     await page.until('lastSeen.crowd');
     await page.run(FRAMES);
+    await page.run(CHANGES);
     /** @type {string[]} */
     const faults = [];
     /** @type {Record<string, number>} */
@@ -125,6 +155,7 @@ async function machine(url, index, count) {
       try {
         await play(robot, kind, random);
         const left = await robot.leftovers();
+        if (kind === 'save' || kind === 'hammer') saved++;
         if (left.length) faults.push(`play ${total + 1} (${kind}): ${left.join(', ')}`);
       } catch (error) {
         faults.push(`play ${total + 1} (${kind}): ${error instanceof Error ? error.message : error}`);
@@ -132,7 +163,6 @@ async function machine(url, index, count) {
       }
       total++;
       done[kind] = (done[kind] ?? 0) + 1;
-      if (kind === 'save' || kind === 'hammer') saved++;
       if (total % Math.max(1, Math.round(Math.min(count, 200) / 10)) === 1) {
         samples.push({ play: total, player: await measure(page), crowd: await measure(crowd) });
       }
@@ -142,7 +172,7 @@ async function machine(url, index, count) {
     if (kept !== saved) faults.push(`${saved} scores were saved but the board holds ${kept}`);
     faults.push(...page.problems, ...crowd.problems);
     /** @type {number[]} */
-    const frames = await page.run('frames');
+    const frames = await page.run('Array.from(frames)');
     return { total, done, faults, samples, frames, kept, minutes: (performance.now() - began) / 60_000 };
   } finally {
     await chrome.close();
@@ -156,12 +186,23 @@ server.close();
 
 const total = machines.reduce((sum, { total: n }) => sum + n, 0);
 const faults = machines.flatMap(({ faults: found }) => found);
-const frames = Float64Array.from(machines.flatMap(({ frames: times }) => times)).sort();
-const at = (/** @type {number} */ share) => frames[Math.min(frames.length - 1, Math.floor(frames.length * share))].toFixed(1);
-const slow = frames.length - frames.findIndex((ms) => ms > 50);
-const late = frames.at(-1) > 50 ? slow : 0;
-const kinds = [...new Set(KINDS)].map((kind) => `${machines.reduce((sum, { done }) => sum + (done[kind] ?? 0), 0)} ${kind}`).join(', ');
-const round = (/** @type {number} */ n) => n.toFixed(1);
+/** Every machine's frames together: how many took each tenth of a millisecond. */
+const frames = Array.from({ length: 10_000 }, (_, i) => machines.reduce((sum, one) => sum + one.frames[i], 0));
+const drawn = frames.reduce((sum, count) => sum + count, 0);
+/** @param {number} share */
+const at = (share) => {
+  let seen = 0;
+  return (frames.findIndex((count) => (seen += count) >= drawn * share) / 10).toFixed(1);
+};
+const late = frames.slice(501).reduce((sum, count) => sum + count, 0);
+const kinds = [...new Set(KINDS)]
+  .map((kind) => `${machines.reduce((sum, { done }) => sum + (done[kind] ?? 0), 0)} ${kind}`)
+  .join(', ');
+const lasted = Math.max(...machines.map(({ minutes: m }) => m)).toFixed(1);
+const rows = machines[0].samples.map(({ play: n, player, crowd }) => {
+  const cells = [player, crowd].flatMap(({ heap, nodes, listeners }) => [heap.toFixed(1), nodes, listeners]);
+  return `| ${[n, ...cells].join(' | ')} |`;
+}).join('\n');
 const report = `# Soak${speed === 1 ? ' at booth speed' : ''}
 
 Command: \`npm run soak -- ${process.argv.slice(2).join(' ')}\`
@@ -170,15 +211,15 @@ A robot (\`tools/robot.js\`) plays with real pointer events while a crowd window
 browser${windows > 1 ? 's' : ''} at ${speed === 1 ? 'the speed a person would play' : `${speed} times normal speed`}. After every play
 it checks that nothing is left of the last person.
 
-- **${total} plays in ${Math.max(...machines.map(({ minutes: m }) => m)).toFixed(1)} minutes, ${faults.length} faults.** ${kinds}.
+- **${total} plays in ${lasted} minutes, ${faults.length} faults.** ${kinds}.
 - Scores on the boards at the end: ${machines.map(({ kept }) => kept).join(', ')}, as many as were saved.
-- Frames drawn: ${frames.length.toLocaleString('en')}. Middle ${at(0.5)} ms, 99th percentile ${at(0.99)} ms, longest ${at(1)} ms; ${late} over 50 ms.
+- Frames drawn: ${drawn.toLocaleString('en')}. Middle ${at(0.5)} ms, 99th percentile ${at(0.99)} ms, longest ${at(1)} ms; ${late} over 50 ms.
 
 Memory after a forced clean-up, first browser:
 
 | After play | Player window, MB | page elements | listeners | Crowd window, MB | page elements | listeners |
 |---|---|---|---|---|---|---|
-${machines[0].samples.map(({ play: n, player, crowd }) => `| ${n} | ${round(player.heap)} | ${player.nodes} | ${player.listeners} | ${round(crowd.heap)} | ${crowd.nodes} | ${crowd.listeners} |`).join('\n')}
+${rows}
 ${faults.length ? `\nFaults:\n\n${faults.map((fault) => `- ${fault}`).join('\n')}\n` : ''}`;
 console.log(report);
 if (file) writeFileSync(new URL(`../results/${file}.md`, import.meta.url), report);

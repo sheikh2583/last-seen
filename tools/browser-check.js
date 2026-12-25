@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { RUNNERS } from '../src/view/palette.js';
+import { COLOURS, RUNNERS } from '../src/view/palette.js';
 import { buildPages } from './build-pages.js';
 import { Chrome } from './chrome.js';
 import { Robot } from './robot.js';
@@ -45,13 +45,24 @@ const SCORES = `if (location.protocol !== 'about:' && !localStorage.getItem('las
     ([name, score, pointer], i) => ({ id: i + 1, name, score, pointer, averageMiss: 70, bestMiss: 10, at: now.toISOString() })) } }));
 }`;
 
+/** @param {string} hex */
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** The player's window, described the way WATCHER wants it. */
+const PLAYING = `(({ session: { round, phase, clock, layout } }) => {
+  const at = layout.rounds[round].glimpseAt;
+  return { round, phase, gap: phase === 'cover' && at !== null && clock >= at && clock < at + 0.3 };
+})(lastSeen.kiosk)`;
+
 /**
- * Watches a window's canvas for the runners' own colours, a few times a second. A sample counts only when the window
+ * Watches a window's canvas for the runners' own colours and for bare court, a few times a second. A sample counts only when the window
  * has been in the same state for three frames, so a picture is never compared with the state of the frame before.
  * @param {string} view an expression for the view the window is drawing
  */
 const WATCHER = (view) => `(() => {
-  const colours = ${JSON.stringify(RUNNERS.map(({ fill }) => [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16))))};
+  const colours = ${JSON.stringify(RUNNERS.map(({ fill }) => rgb(fill)))};
+  const floor = ${JSON.stringify([COLOURS.court, COLOURS.courtDeep, COLOURS.apron].map(rgb))};
+  const near = (data, i) => ([r, g, b]) => Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 30;
   const small = new OffscreenCanvas(480, 270).getContext('2d', { willReadFrequently: true });
   small.imageSmoothingEnabled = false;
   window.seen = [];
@@ -67,10 +78,12 @@ const WATCHER = (view) => `(() => {
     small.drawImage(document.getElementById('arena'), 0, 0, 480, 270);
     const { data } = small.getImageData(0, 0, 480, 270);
     let found = 0;
+    let ground = 0;
     for (let i = 0; i < data.length; i += 4) {
-      if (colours.some(([r, g, b]) => Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 30)) found++;
+      if (colours.some(near(data, i))) found++;
+      if (floor.some(near(data, i))) ground++;
     }
-    window.seen.push({ round: view.round, phase: view.phase, gap: Boolean(view.gap), found });
+    window.seen.push({ round: view.round, phase: view.phase, gap: Boolean(view.gap), found, open: ground / (480 * 270) });
   };
   requestAnimationFrame(look);
 })()`;
@@ -93,7 +106,7 @@ async function secrecy(url) {
     await Promise.all([picture(page, 'attract'), picture(crowd, 'crowd-attract')]);
     await robot.start();
     const began = performance.now();
-    await Promise.all([page.run(WATCHER('lastSeen.kiosk.session')), crowd.run(WATCHER('crowdState?.view'))]);
+    await Promise.all([page.run(WATCHER(PLAYING)), crowd.run(WATCHER('crowdState?.view'))]);
     const errors = [[12, -8], [35, 20], [-50, 28], [18, 26], [-30, -40], [-14, 20]];
     const locks = [];
     for (let round = 0; round < 6; round++) {
@@ -106,7 +119,9 @@ async function secrecy(url) {
         await Promise.all([picture(page, 'cover'), picture(crowd, 'crowd-cover')]);
       }
       const [x, y] = errors[round];
-      await robot.call(round, { after: [2.5, 2.2, 1.6, 1.4, 1.8, 1.3][round], off: { x, y } });
+      // In two rounds, wait for the glimpse, so that there is one to look at.
+      const glimpse = round === 2 || round === 4 ? await page.run(`lastSeen.kiosk.session.layout.rounds[${round}].glimpseAt`) : 0;
+      await robot.call(round, { after: glimpse ? glimpse + 0.35 : [2.5, 2.2, 0, 1.4, 0, 1.3][round], off: { x, y } });
       locks.push(await page.run(`(async () => {
         while (lastSeen.kiosk.session.phase === 'cover') await new Promise(requestAnimationFrame);
         return performance.timeOrigin + performance.now() - lastSeen.kiosk.session.clock * 1000;
@@ -132,10 +147,11 @@ async function secrecy(url) {
     await robot.press('#next');
     const left = await robot.leftovers();
 
-    /** @type {{round: number, phase: string, gap: boolean, found: number}[]} */
+    /** @type {{round: number, phase: string, gap: boolean, found: number, open: number}[]} */
     const crowdSaw = await crowd.run('seen');
-    /** @type {{round: number, phase: string, gap: boolean, found: number}[]} */
-    const playerSaw = await page.run('seen.map(({ round, phase, found }) => ({ round, phase, found }))');
+    /** @type {{round: number, phase: string, gap: boolean, found: number, open: number}[]} */
+    const playerSaw = await page.run('seen');
+    const glimpses = [playerSaw, crowdSaw].map((saw) => saw.filter(({ phase, gap }) => phase === 'cover' && gap).map(({ open }) => open));
     /** @type {{at: number, data: import('../src/app/link.js').CrowdState}[]} */
     const heard = (await crowd.run('heard')).filter((/** @type {any} */ { data }) => data.screen === 'play');
     const early = heard.filter(({ data }) => data.view.phase !== 'hold' && data.view.phase !== 'reveal');
@@ -158,6 +174,9 @@ async function secrecy(url) {
         `${dark.length} frames sampled, most runner-coloured pixels in one: ${Math.max(...dark.map(({ found }) => found))}`),
       check('The same test does see the runners once the crowd is told', known.some(({ found }) => found > 20),
         `up to ${Math.max(...known.map(({ found }) => found))} pixels`),
+      check('A glimpse opens a small hole and leaves the rest of the cloud alone, on both screens',
+        glimpses.every((open) => open.length > 3 && Math.max(...open) > 0.005 && Math.max(...open) < 0.15),
+        `at most ${glimpses.map((open) => `${(Math.max(...open) * 100).toFixed(0)}%`).join(' and ')} of the court in view`),
       check('The crowd is told as soon as the call is locked', delays.every((ms) => ms < 150), `slowest ${Math.max(...delays).toFixed(0)} ms`),
       check('The player is not shown the answer during that wait', holding.length > 30 && holding.every(({ found }) => found === 0),
         `${holding.length} frames sampled`),
@@ -180,11 +199,19 @@ async function touch(url) {
     await sleep(500);
     await picture(page, 'tablet-attract');
     await robot.start();
-    for (let round = 0; round < 6; round++) {
+    // A palm lands before the clouds close and stays there.
+    const palm = { x: 60, y: 700, id: 7 };
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [palm] });
+    await page.until(`lastSeen.kiosk.session.phase === 'cover' && lastSeen.kiosk.session.clock > 1`);
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [palm, { x: 600, y: 400, id: 8 }] });
+    await sleep(60);
+    const pastPalm = await page.run('Boolean(lastSeen.kiosk.session.results[0]?.call)');
+    await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    for (let round = 1; round < 6; round++) {
       await robot.call(round, { after: 1.2, off: { x: 25, y: -15 } });
       if (round === 4) {
-        await page.until(`lastSeen.kiosk.session.phase === 'reveal' && lastSeen.kiosk.session.clock > 1.8`);
-        await picture(page, 'tablet-reveal');
+        await page.until(`lastSeen.kiosk.session.round === 5 && lastSeen.kiosk.session.phase === 'watch'`);
+        await picture(page, 'tablet-play');
       }
     }
     await robot.arrive('result');
@@ -205,6 +232,7 @@ async function touch(url) {
     await robot.press('#next');
     const left = await robot.leftovers();
     return [
+      check('A palm resting on the screen does not block the call', pastPalm === true),
       check('A name on the blocklist is refused and can be replaced', refused === true),
       check('A touch score goes on the touch board', saved.name === 'SKY' && saved.pointer === 'touch'),
       check('Every key on a 1180 x 820 tablet is at least 44 px', Math.min(...sizes) >= 44, `smallest ${Math.min(...sizes).toFixed(0)} px`),
@@ -236,27 +264,90 @@ async function people(url) {
     for (let round = 0; round < 6; round++) await robot.call(round);
     await robot.arrive('result');
     const fresh = await page.run(`lastSeen.kiosk.name === '' && [...document.querySelectorAll('#name > span')].every((slot) => !slot.textContent)`);
-    await page.key('Escape');
-    await robot.arrive('attract');
+    await page.until('lastSeen.kiosk.shown > 0.5');
+    await page.run(`document.getElementById('skip').click(); new Promise((done) => setTimeout(done, 40))`);
+    await robot.press('#play');
+    await sleep(60);
+    const bounced = await page.run(`lastSeen.kiosk.screen === 'attract'`);
 
     await page.key('F2');
     await page.until(`document.getElementById('staff').open`, 5);
     await sleep(200);
     await picture(page, 'staff');
     await robot.press('#staff-list button');
+    await robot.press('#staff-list button');
     const once = await page.run('lastSeen.board.today.entries.length');
+    await sleep(600);
     await robot.press('#staff-list button');
     const twice = await page.run('lastSeen.board.today.entries.length');
     await robot.press('#new-day');
+    await sleep(600);
     await robot.press('#new-day');
     const cleared = await page.run('lastSeen.board.today.entries.length === 0');
     return [
       check('Walking off in the middle of a play warns, then resets', midPlay.length === 0, midPlay.join(', ')),
       check('Walking off with a name half typed resets and saves nothing', atResult.length === 0 && unsaved === 5, atResult.join(', ')),
       check('The next result has no letters left from the last player', fresh === true),
-      check('Removing a score takes two presses', once === 5 && twice === 4, `${once} scores after one press, ${twice} after two`),
+      check('Tapping Skip twice does not start a game for nobody', bounced === true),
+      check('Removing a score takes a second, separate press', once === 5 && twice === 4, `${once} scores after a double-click, ${twice} after one more press`),
       check('Starting a new day clears the board', cleared === true),
       check('The staff run reported no error', page.problems.length === 0, page.problems.join('; ')),
+    ];
+  } finally {
+    await chrome.close();
+  }
+}
+
+/** A long day: full boards, a poor score, a full disk and two games open at once. @param {string} url */
+async function busy(url) {
+  const many = SCORES.replace(/const scores = .*;/, `const scores = Array.from({ length: 60 }, (_, i) => ['ANY', 1900 - i * 20, i % 2 ? 'touch' : 'mouse']);`)
+    .replace('nextId: 6', 'nextId: 61');
+  const chrome = await Chrome.launch();
+  try {
+    const crowd = await chrome.open(`${url}crowd.html?test`, { before: many });
+    const page = await chrome.open(`${url}?test&speed=8`, { before: many });
+    const robot = new Robot(page);
+    /**
+     * @param {import('./chrome.js').Page} where
+     * @param {string} selector
+     */
+    const spills = (where, selector) => where.run(`[...document.querySelectorAll('${selector}')].filter((part) => {
+      const box = part.getBoundingClientRect();
+      const frame = (part.closest('.sign, #side') ?? document.body).getBoundingClientRect();
+      return box.width && (box.top < frame.top || box.bottom > frame.bottom || box.left < frame.left || box.right > frame.right);
+    }).length`);
+    await page.until('lastSeen.crowd');
+    await sleep(300);
+    await picture(page, 'busy-attract');
+    const attract = await spills(page, '#today .board li, #today h2');
+    const side = await spills(crowd, '#side .board li');
+    const low = async (/** @type {string} */ name) => {
+      await robot.start();
+      for (let round = 0; round < 6; round++) await robot.call(round, { after: 0.3, off: { x: 95, y: 40 } });
+      await robot.arrive('result');
+      await robot.spell(name);
+      await robot.press('#save');
+      await robot.arrive('board', 5);
+      await sleep(80);
+    };
+    await page.run(`Object.getPrototypeOf(localStorage).setItem = () => { throw new Error('full'); }`);
+    await low('ONE');
+    const board = await spills(page, '#board-title, #board-list li, #next');
+    const mine = await page.run(`document.querySelector('#board-list .mine')?.textContent ?? ''`);
+    await picture(page, 'busy-board');
+    await low('TWO');
+    const kept = await page.run(`lastSeen.board.today.entries.slice(-2).map(({ name }) => name).join()`);
+    const other = await chrome.open(`${url}?test&speed=2`, { before: many });
+    await new Robot(other).start();
+    await other.until('lastSeen.crowd', 5).catch(() => {});
+    const follows = await other.run('lastSeen.crowd');
+    await sleep(2700);
+    const left = await page.run('!lastSeen.crowd');
+    return [
+      check('With 30 scores on each board, nothing spills out of either screen', attract + side + board === 0, `${attract}, ${side} and ${board} parts outside`),
+      check('Someone far down the board still sees their own score', mine.includes('ONE'), mine),
+      check('With the disk full, scores are kept in memory', kept === 'ONE,TWO', kept),
+      check('With two games open, the crowd window follows the one being played', follows === true && left === true),
     ];
   } finally {
     await chrome.close();
@@ -304,7 +395,7 @@ async function offline() {
 
 const server = await serve(0);
 const began = performance.now();
-const checks = (await Promise.all([secrecy(server.url), touch(server.url), people(server.url), offline()])).flat();
+const checks = (await Promise.all([secrecy(server.url), touch(server.url), people(server.url), busy(server.url), offline()])).flat();
 server.close();
 const failed = checks.filter(({ ok }) => !ok).length;
 const lines = checks.map(({ what, ok, detail }) => `| ${ok ? 'pass' : '**FAIL**'} | ${what} | ${detail} |`);
