@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addEntry, boardLines, createBoard, parseBoard, rankFor, removeEntry, startDay, toCsv, topEntries } from '../src/core/board.js';
+import { addEntry, boardLines, createBoard, parseBoard, rankFor, removeEntry, rivalFor, startDay, toCsv, topEntries } from '../src/core/board.js';
 import { checkName, cleanName } from '../src/core/names.js';
 
 /**
@@ -85,4 +85,13 @@ test('ordinary initials are not caught by the blocklist', () => {
   for (const name of ['ANN', 'ASH', 'BEN', 'DAN', 'JON', 'KIM', 'LEE', 'NIK', 'SAM', 'TOM', 'ZOE', 'AAA']) {
     assert.equal(checkName(name), 'ok', name);
   }
+});
+
+test('a player chases the nearest score that still beats theirs', () => {
+  const lines = [{ name: 'AAB', score: 900 }, { name: 'BEE', score: 700 }, { name: 'CAT', score: 400 }];
+  assert.equal(rivalFor(lines, 0)?.name, 'CAT');
+  assert.equal(rivalFor(lines, 400)?.name, 'CAT', 'a tie goes to the earlier score');
+  assert.equal(rivalFor(lines, 401)?.name, 'BEE');
+  assert.equal(rivalFor(lines, 901), null);
+  assert.equal(rivalFor([], 0), null);
 });

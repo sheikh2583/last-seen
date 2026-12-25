@@ -59,17 +59,18 @@ export class Robot {
   }
 
   /**
-   * A tap at a place on the 1920 x 1080 stage.
+   * A tap at a place on the court, wherever the page has put it.
    * @param {number} x
    * @param {number} y
    */
   async tap(x, y) {
-    const box = await this.page.run(`(() => {
-      const { left, top, width } = document.getElementById('stage').getBoundingClientRect();
-      return { left, top, scale: width / 1920 };
+    const at = await this.page.run(`(async () => {
+      const { toSheet } = await import('./src/view/frame.js');
+      const { frame } = lastToKnow;
+      const spot = toSheet(frame.court, { x: ${x}, y: ${y} });
+      return { x: frame.left + spot.x * frame.scale, y: frame.top + spot.y * frame.scale };
     })()`);
     this.touched = performance.now();
-    const at = { x: box.left + x * box.scale, y: box.top + y * box.scale };
     await (this.touch ? this.page.touch(at.x, at.y) : this.page.click(at.x, at.y));
   }
 
@@ -96,7 +97,8 @@ export class Robot {
 
   async start() {
     await this.arrive('attract');
-    await this.page.until(`document.getElementById('stage').dataset.settled === 'yes'`, 5);
+    // Straight after "Next player" the page still carries the last screen's mark for a frame, so ask the game as well.
+    await this.wait(`lastToKnow.kiosk.shown > 0.5 && document.getElementById('stage').dataset.settled === 'yes'`, 5);
     await this.press('#play');
     await this.arrive('play', 1);
   }
@@ -116,7 +118,7 @@ export class Robot {
     const truth = await this.page.run(TRUTH);
     if (!truth) return;
     const { x, y } = truth;
-    await this.tap(Math.min(1900, Math.max(20, x + off.x)), Math.min(1060, Math.max(20, y + off.y)));
+    await this.tap(Math.min(1880, Math.max(40, x + off.x)), Math.min(1050, Math.max(160, y + off.y)));
   }
 
   /**

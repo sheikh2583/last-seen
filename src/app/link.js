@@ -21,6 +21,7 @@
  * @property {Boards} boards
  * @property {{score: number, rank: number, pointer: import('../core/session.js').Pointer} | null} result
  * @property {number | null} saved id of the score just added
+ * @property {import('../core/session.js').Pointer} hand which board this play is heading for
  */
 
 const NAME = 'last-to-know';

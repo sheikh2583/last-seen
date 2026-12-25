@@ -101,7 +101,7 @@ export class Chrome {
     const page = new Page(this, sessionId, targetId);
     this.pages.set(sessionId, page);
     await Promise.all(['Page.enable', 'Runtime.enable', 'Log.enable', 'Network.enable'].map((method) => page.send(method)));
-    await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
+    await page.resize(width, height, scale);
     if (touch) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     if (calm) {
       await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -210,6 +210,16 @@ export class Page {
   async touch(x, y) {
     await this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
+  /**
+   * Gives the window another shape, as turning a phone does.
+   * @param {number} width
+   * @param {number} height
+   * @param {number} [scale]
+   */
+  async resize(width, height, scale = 1) {
+    await this.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false });
   }
 
   /** @param {string} key */

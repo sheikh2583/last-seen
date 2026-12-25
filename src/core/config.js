@@ -11,6 +11,9 @@ export const PX_PER_METRE = 20;
 /** Runners stay inside this box, clear of the bar along the top. */
 export const FIELD = Object.freeze({ left: 80, right: 1840, top: 200, bottom: 1010 });
 
+/** The painted court. A tap outside it is not a call. */
+export const COURT = Object.freeze({ left: 40, right: 1880, top: 160, bottom: 1050 });
+
 export const TIMING = Object.freeze({
   intro: 1.3,
   watch: 2,
@@ -31,6 +34,9 @@ export const SCORING = Object.freeze({
   multiplierEnd: 3,
   /** Seconds to climb from start to end. A glimpse starts the climb again. */
   multiplierTime: 2.5,
+  /** Within this many pixels a call is Dead on, and earns the bonus on top. */
+  deadOn: 20,
+  bonus: 50,
 });
 
 /** When the clouds may part, in seconds after they close. A late one is the price of holding out too long. */
@@ -47,11 +53,11 @@ export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1, latest: 4.1 });
  * @property {number} weight multiplies the points
  */
 
-/** Each round changes one thing. @type {readonly RoundSpec[]} */
+/** Each round adds something to the one before. @type {readonly RoundSpec[]} */
 export const ROUNDS = Object.freeze([
   { hint: 'Keep track of the runner', speed: 160, cover: 4, runners: 1, turn: false, glimpse: false, weight: 1 },
   { hint: 'Faster. Waiting pays more', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: false, weight: 1 },
-  { hint: 'A glimpse will reset your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
+  { hint: 'The clouds may part. That resets your multiplier', speed: 190, cover: 4.5, runners: 1, turn: false, glimpse: true, weight: 1 },
   { hint: 'Runners turn at towers', speed: 190, cover: 4.5, runners: 1, turn: true, glimpse: true, weight: 1 },
   { hint: 'Watch both. We ask for one', speed: 180, cover: 4.5, runners: 2, turn: true, glimpse: true, weight: 1 },
   { hint: 'Three runners, double points', speed: 160, cover: 4.5, runners: 3, turn: true, glimpse: true, weight: 2 },

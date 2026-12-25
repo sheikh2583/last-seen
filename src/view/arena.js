@@ -1,11 +1,24 @@
-import { FIELD, SCORING, STAGE } from '../core/config.js';
+import { COURT, SCORING, STAGE } from '../core/config.js';
+import { SQUARES, squareAt } from '../core/grid.js';
 import { headingAt, pathLength, pointAt } from '../core/path.js';
 import { GAP_RADIUS } from '../core/view.js';
 import { makeClouds, MARGIN } from './clouds.js';
+import { PLAIN, toCourt } from './frame.js';
 import { drawLettering } from './lettering.js';
 import { COLOURS, RUNNERS, SUN } from './palette.js';
 
 /** @typedef {import('../core/path.js').Point} Point */
+
+/** @typedef {import('./frame.js').Placement} Placement */
+
+/** @typedef {{width: number, height: number, court: Placement, clouds: Placement}} Sheet what is drawn on, in its own units */
+
+/** @type {Sheet} */
+const PLAIN_SHEET = { width: STAGE.width, height: STAGE.height, court: PLAIN, clouds: PLAIN };
+/** The most pixels ever drawn: a full 1920 x 1080 screen's worth. */
+const MOST_PIXELS = STAGE.width * STAGE.height;
+/** Each step down draws fewer pixels, for a device that cannot keep up. */
+const SHARPNESS = [1, 0.75, 0.55];
 
 /** Beats of the reveal, in seconds since the screen learned the answer. */
 export const REVEAL = Object.freeze({ clear: 0.45, runFrom: 0.35, runTo: 1.15, line: 1.45, verdict: 1.5 });
@@ -53,49 +66,85 @@ export function traceRunner(context, kind, size) {
 export class Arena {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{calm?: boolean}} [options] calm swaps rolling clouds for a fade
+   * @param {{calm?: boolean, grid?: boolean}} [options] calm swaps rolling clouds for a fade; grid draws the crowd's squares
    */
-  constructor(canvas, { calm = false } = {}) {
+  constructor(canvas, { calm = false, grid = false } = {}) {
     this.canvas = canvas;
     this.context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d', { alpha: false }));
     this.calm = calm;
+    this.grid = grid;
     this.clouds = makeClouds();
-    this.ground = makeGround();
+    this.sheet = PLAIN_SHEET;
+    /** Real pixels in one unit of the sheet. */
+    this.density = 1;
+    this.sharpness = 0;
+    /** @type {OffscreenCanvas | null} */
+    this.ground = null;
+    /** When the multiplier last reached the top, on the clock used for idle movement. */
+    this.topSince = -1;
     /** The banks are put together here when a hole has to be cut out of them. */
     this.weather = new OffscreenCanvas(1, 1);
     this.resize();
   }
 
-  /** Matches the drawing to the size on screen, up to the size of the stage. */
+  /** @param {Sheet} sheet */
+  fit(sheet) {
+    this.sheet = sheet;
+    this.ground = null;
+    this.resize();
+  }
+
+  /** Matches the drawing to the size on screen, up to a full screen's worth of pixels. */
   resize() {
     const box = this.canvas.getBoundingClientRect();
-    const width = Math.round(Math.min(STAGE.width, Math.max(320, box.width * globalThis.devicePixelRatio)));
-    const height = Math.round((width * STAGE.height) / STAGE.width);
+    const { width: across, height: down } = this.sheet;
+    const most = Math.sqrt(MOST_PIXELS / (across * down));
+    const wanted = Math.min(most, (Math.max(320, box.width) * globalThis.devicePixelRatio) / across);
+    this.density = wanted * SHARPNESS[this.sharpness];
+    const width = Math.round(across * this.density);
+    const height = Math.round(down * this.density);
     // Setting a size wipes a canvas, so only when it changes. Each is checked on its own: they start out different.
     for (const surface of [this.canvas, this.weather]) {
       if (surface.width !== width) surface.width = width;
       if (surface.height !== height) surface.height = height;
     }
+    if (this.ground?.width !== width || this.ground?.height !== height) {
+      this.ground = makeGround(width, height, this.sheet.court, this.density);
+    }
+  }
+
+  /** Draws fewer pixels from now on. */
+  ease() {
+    if (this.sharpness + 1 >= SHARPNESS.length) return;
+    this.sharpness++;
+    this.resize();
   }
 
   /**
    * @param {import('../core/view.js').View | null} view null draws cloud and nothing else
    * @param {number} now seconds, only for idle movement
+   * @param {number} [party] seconds since a new best score landed
    */
-  draw(view, now) {
+  draw(view, now, party = 0) {
     const { context } = this;
-    const scale = this.canvas.width / STAGE.width;
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    const { court } = this.sheet;
     if (!view) {
-      this.drawClouds(1, null, 0, now);
+      this.drawClouds(1, null, now);
+      const { width, height } = this.sheet;
+      const at = court.turned ? { x: width / 2, y: height * 0.2 } : { x: width * 0.24, y: height * 0.45 };
+      if (!this.calm) this.drawBurst(toCourt(court, at), 0, party);
       return;
     }
+    place(context, court, this.density);
 
     const cover = coverOf(view);
     if (cover < 1 || view.gap) {
-      context.drawImage(this.ground, 0, 0, STAGE.width, STAGE.height);
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      if (this.ground) context.drawImage(this.ground, 0, 0);
+      place(context, court, this.density);
       const fade = view.phase === 'intro' ? ease(view.clock / 0.3) : 1;
       this.drawLanes(view, fade);
+      if (this.grid && cover === 0) this.drawGrid(view.reveal);
       for (const tower of view.towers) this.drawTowerShadow(tower, 1);
       if (view.reveal) this.drawTrails(view.reveal);
       for (const runner of view.runners) {
@@ -106,28 +155,40 @@ export class Arena {
       }
     }
 
-    if (cover > 0) this.drawClouds(cover, view, scale, now);
+    if (cover > 0) this.drawClouds(cover, view, now);
+    if (this.grid && cover > 0) this.drawGrid(view.reveal);
     for (const tower of view.towers) {
       if (cover > 0.5) this.drawTowerShadow(tower, 0.45);
       this.drawTower(tower);
     }
-    if (view.multiplier !== null && cover === 1 && !view.gap) this.drawMultiplier(view);
+    if (view.multiplier !== null && cover === 1 && !view.gap) this.drawMultiplier(view, now);
+    else this.topSince = -1;
     if (view.call && !view.reveal) this.drawCall(view.call, view.phase === 'hold' ? view.clock : 1);
-    if (view.reveal) this.drawMiss(view.reveal);
+    if (view.reveal) {
+      this.drawMiss(view.reveal);
+      const { grade, truth, target, clock } = view.reveal;
+      if (grade.id === 'dead-on') this.drawBurst(truth, target, clock - REVEAL.line);
+    }
+  }
+
+  /** Runs what follows the right way up, whichever way the court is turned. */
+  upright() {
+    if (this.sheet.court.turned) this.context.rotate(-Math.PI / 2);
   }
 
   /**
    * @param {number} cover 0 clear, 1 closed
    * @param {import('../core/view.js').View | null} view
-   * @param {number} scale
    * @param {number} now
    */
-  drawClouds(cover, view, scale, now) {
+  drawClouds(cover, view, now) {
     const { left, right, hole } = this.clouds;
     const shift = this.calm ? 0 : (1 - ease(cover)) * (left.width + 160);
     const sway = this.calm ? 0 : Math.sin(now * 0.55) * 9;
     const alpha = this.calm ? ease(cover) : 1;
     const { context } = this;
+    const { court, clouds } = this.sheet;
+    place(context, clouds, this.density);
     const leftX = -MARGIN - shift + sway;
     const rightX = STAGE.width + MARGIN - right.width + shift + sway * 0.6;
 
@@ -143,6 +204,7 @@ export class Arena {
       context.drawImage(right.cloud, rightX, -MARGIN, right.width, right.height);
       context.drawImage(left.cloud, leftX, -MARGIN, left.width, left.height);
       context.globalAlpha = 1;
+      place(context, court, this.density);
       return;
     }
 
@@ -150,15 +212,16 @@ export class Arena {
     const open = spring(through / 0.07) * ease((gap.length - through) / 0.05);
     const reach = GAP_RADIUS * hole.radius * Math.max(0.01, open);
     const weather = /** @type {OffscreenCanvasRenderingContext2D} */ (this.weather.getContext('2d'));
-    weather.setTransform(scale, 0, 0, scale, 0, 0);
+    place(weather, clouds, this.density);
     weather.globalCompositeOperation = 'source-over';
     weather.drawImage(right.cloud, rightX, -MARGIN, right.width, right.height);
     weather.drawImage(left.cloud, leftX, -MARGIN, left.width, left.height);
+    place(weather, court, this.density);
     weather.globalCompositeOperation = 'destination-out';
     weather.drawImage(hole.cut, gap.at.x - reach, gap.at.y - reach, reach * 2, reach * 2);
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.drawImage(this.weather, 0, 0);
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    place(context, court, this.density);
     context.drawImage(hole.rim, gap.at.x - reach, gap.at.y - reach, reach * 2, reach * 2);
     context.globalAlpha = 1;
   }
@@ -172,7 +235,7 @@ export class Arena {
     const { context } = this;
     context.save();
     context.beginPath();
-    context.rect(FIELD.left - 40, FIELD.top - 40, FIELD.right - FIELD.left + 80, FIELD.bottom - FIELD.top + 80);
+    context.rect(COURT.left, COURT.top, COURT.right - COURT.left, COURT.bottom - COURT.top);
     context.clip();
     context.globalAlpha = alpha;
     context.lineJoin = 'round';
@@ -221,13 +284,16 @@ export class Arena {
     context.save();
     context.translate(at.x + (24 + hop) * SUN.x, at.y + (24 + hop) * SUN.y);
     context.scale(size, size);
+    this.upright();
     traceRunner(context, kind, RUNNER_SIZE);
     context.fillStyle = COLOURS.shadow;
     context.fill();
     context.restore();
 
     context.save();
-    context.translate(at.x, at.y - hop);
+    context.translate(at.x, at.y);
+    this.upright();
+    context.translate(0, -hop);
     context.scale(size * (1 + hop / 160), size * (1 + hop / 160));
     context.lineJoin = 'round';
     traceRunner(context, kind, RUNNER_SIZE);
@@ -279,18 +345,99 @@ export class Arena {
     context.restore();
   }
 
-  /** The multiplier, as a shadow lying on the clouds. @param {import('../core/view.js').View} view */
-  drawMultiplier(view) {
+  /**
+   * The multiplier, as a shadow lying on the clouds. At the top it turns solid and beats: there is nothing more to
+   * wait for.
+   * @param {import('../core/view.js').View} view
+   * @param {number} now
+   */
+  drawMultiplier(view, now) {
     const value = view.multiplier ?? 1;
     const top = value >= SCORING.multiplierEnd;
+    if (!top) this.topSince = -1;
+    else if (this.topSince < 0) this.topSince = now;
     const { context } = this;
+    const { turned } = this.sheet.court;
     context.save();
-    context.globalCompositeOperation = 'multiply';
-    context.globalAlpha = view.phase === 'hold' ? 0.55 : 0.85;
-    drawLettering(context, `${value.toFixed(1)}\u00d7`, STAGE.width / 2, 610, 300 + (value - 1) * 36, {
-      weight: 20,
-      colour: top ? '#c9a3dd' : '#b9b4e2',
-    });
+    context.translate(STAGE.width / 2, 610);
+    this.upright();
+    if (turned) context.scale(0.72, 0.72);
+    if (top && view.phase === 'cover') {
+      const since = now - this.topSince;
+      const beat = this.calm ? 1 : 1 + 0.32 * Math.max(0, 1 - since / 0.22) + 0.035 * Math.max(0, Math.cos(since * 9));
+      context.scale(beat, beat);
+      drawLettering(context, `${value.toFixed(1)}\u00d7`, 0, 0, 372, {
+        weight: 20, colour: COLOURS.tower, outline: COLOURS.ink, outlineWidth: 9,
+      });
+      drawLettering(context, 'Top. Call it', 0, 262, 62, { colour: COLOURS.ink });
+    } else {
+      context.globalCompositeOperation = 'multiply';
+      context.globalAlpha = view.phase === 'hold' ? 0.55 : 0.85;
+      drawLettering(context, `${value.toFixed(1)}\u00d7`, 0, 0, 300 + (value - 1) * 36, { weight: 20, colour: '#b9b4e2' });
+    }
+    context.restore();
+  }
+
+  /**
+   * The squares the crowd shouts, and the right one once the crowd may know it.
+   * @param {import('../core/view.js').RevealView | null} reveal
+   */
+  drawGrid(reveal) {
+    const { context } = this;
+    const answer = reveal && squareAt(reveal.truth).name;
+    context.save();
+    context.lineWidth = 4;
+    context.strokeStyle = COLOURS.ink;
+    for (const { name, x, y, width, height } of SQUARES) {
+      const right = name === answer;
+      if (right) {
+        context.globalAlpha = 0.55;
+        context.fillStyle = COLOURS.tower;
+        context.fillRect(x, y, width, height);
+      }
+      context.globalAlpha = 0.28;
+      context.strokeRect(x, y, width, height);
+      context.globalAlpha = right ? 1 : reveal ? 0.3 : 0.62;
+      drawLettering(context, name, x + 56, y + 50, 46, { colour: COLOURS.ink });
+    }
+    context.restore();
+  }
+
+  /**
+   * Pieces flying out of a call that was dead on. The calm version is a ring of them that stays put.
+   * @param {Point} at
+   * @param {number} kind
+   * @param {number} since seconds
+   */
+  drawBurst(at, kind, since) {
+    if (since <= 0 || since > 1.5) return;
+    const { context } = this;
+    const out = this.calm ? 0.55 : 1 - Math.exp(-5 * since);
+    const count = this.calm ? 14 : 34;
+    const colours = [COLOURS.tower, RUNNERS[kind].fill, COLOURS.ink];
+    context.save();
+    context.globalAlpha = clamp01((1.5 - since) / 0.5);
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.39996;
+      const reach = this.calm ? 150 : 120 + ((i * 53) % 17) * 17;
+      const size = 11 + ((i * 7) % 5) * 3;
+      context.save();
+      context.translate(at.x + Math.cos(angle) * reach * out, at.y + Math.sin(angle) * reach * out);
+      context.rotate(this.calm ? 0 : angle + since * (i % 2 ? 5 : -5));
+      traceRunner(context, i % 3, size);
+      context.fillStyle = colours[(i * 5) % 3];
+      context.fill();
+      context.restore();
+    }
+    if (!this.calm) {
+      context.lineWidth = 26 * (1 - clamp01(since / 0.5));
+      if (context.lineWidth > 0.5 && since < 0.5) {
+        context.strokeStyle = COLOURS.tower;
+        context.beginPath();
+        context.arc(at.x, at.y, 60 + 420 * ease(since / 0.5), 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
     context.restore();
   }
 
@@ -434,26 +581,50 @@ function extend(lane, by) {
   ];
 }
 
-/** The court and the ground around it, drawn once. */
-function makeGround() {
-  const canvas = new OffscreenCanvas(STAGE.width, STAGE.height);
+/**
+ * Draws in court coordinates from here on.
+ * @param {CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D} context
+ * @param {Placement} placement
+ * @param {number} density
+ */
+function place(context, { turned, scale, x, y }, density) {
+  const by = scale * density;
+  if (turned) context.setTransform(0, by, -by, 0, x * density, y * density);
+  else context.setTransform(by, 0, 0, by, x * density, y * density);
+}
+
+/**
+ * The court and the ground around it, drawn once for each size of window.
+ * @param {number} across pixels
+ * @param {number} down
+ * @param {Placement} placement
+ * @param {number} density
+ */
+function makeGround(across, down, placement, density) {
+  const canvas = new OffscreenCanvas(across, down);
   const context = /** @type {OffscreenCanvasRenderingContext2D} */ (canvas.getContext('2d'));
-  const left = FIELD.left - 40;
-  const top = FIELD.top - 40;
-  const width = FIELD.right - FIELD.left + 80;
-  const height = FIELD.bottom - FIELD.top + 80;
+  const { left, top } = COURT;
+  const width = COURT.right - left;
+  const height = COURT.bottom - top;
+  // How far the page reaches in court coordinates, which on a phone is well past the edge of the court.
+  const corners = [{ x: 0, y: 0 }, { x: across / density, y: down / density }].map((corner) => toCourt(placement, corner));
+  const [west, east] = corners.map(({ x }) => x).sort((a, b) => a - b);
+  const [north, south] = corners.map(({ y }) => y).sort((a, b) => a - b);
   const middle = { x: left + width / 2, y: top + height / 2 };
 
+  place(context, placement, density);
   context.fillStyle = COLOURS.apron;
-  context.fillRect(0, 0, STAGE.width, STAGE.height);
+  context.fillRect(west, north, east - west, south - north);
   context.fillStyle = COLOURS.apronDeep;
-  for (let x = -STAGE.height; x < STAGE.width; x += 180) {
+  context.globalAlpha = 0.35;
+  const reach = south - north;
+  const lean = STAGE.height - south;
+  for (let x = Math.floor((west - lean - reach) / 180 - 1) * 180; x + lean < east; x += 180) {
     context.beginPath();
-    context.moveTo(x, STAGE.height);
-    context.lineTo(x + STAGE.height, 0);
-    context.lineTo(x + STAGE.height + 60, 0);
-    context.lineTo(x + 60, STAGE.height);
-    context.globalAlpha = 0.35;
+    context.moveTo(x + lean, south);
+    context.lineTo(x + lean + reach, north);
+    context.lineTo(x + lean + reach + 60, north);
+    context.lineTo(x + lean + 60, south);
     context.fill();
   }
   context.globalAlpha = 1;

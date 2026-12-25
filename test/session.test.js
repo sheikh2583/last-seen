@@ -41,10 +41,10 @@ test('one huge step ends in the same place as many small ones', () => {
   assert.ok(Math.abs(big.clock - small.clock) < 1e-6);
 });
 
-test('a call where the runner is scores the full multiplier', () => {
+test('a call where the runner is scores the full multiplier and the bonus', () => {
   const called = perfectCall(start(), 1.25);
   assert.equal(called.phase, 'hold');
-  assert.equal(called.results[0].points, 200);
+  assert.equal(called.results[0].points, 250, '100 at 2x, and 50 for Dead on');
   assert.equal(called.results[0].grade.word, 'Dead on');
 });
 
@@ -80,8 +80,8 @@ test('six perfect calls add up, and the last round counts double', () => {
   let state = start();
   for (const _ of ROUNDS) state = toNextRound(perfectCall(state, 0.625));
   assert.equal(state.phase, 'done');
-  assert.deepEqual(state.results.map((result) => result.points), [150, 150, 150, 150, 150, 300]);
-  assert.equal(totalScore(state.results), 1050);
+  assert.deepEqual(state.results.map((result) => result.points), [200, 200, 200, 200, 200, 400]);
+  assert.equal(totalScore(state.results), 1400);
 });
 
 test('the longest possible play is well under three minutes', () => {

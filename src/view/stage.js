@@ -1,19 +1,37 @@
-import { STAGE } from '../core/config.js';
+import { frameFor } from './frame.js';
 
 /**
- * Fits the 1920 x 1080 stage into the window, centred, and keeps it fitted.
+ * Fits the stage to the window and keeps it fitted, also while a phone is turned or its address bar slides away.
  * @param {HTMLElement} stage
- * @param {() => void} onResize
+ * @param {(frame: import('./frame.js').Frame) => void} onFit
+ * @param {boolean} [phones] whether there is a layout for a phone on its side
  */
-export function fitStage(stage, onResize) {
+export function fitStage(stage, onFit, phones = true) {
+  // An empty box as big as the visible page, whose padding is the notch and the home bar.
+  const probe = document.createElement('div');
+  probe.className = 'probe';
+  document.body.append(probe);
+  let last = '';
   const fit = () => {
-    const scale = Math.min(innerWidth / STAGE.width, innerHeight / STAGE.height);
-    const x = (innerWidth - STAGE.width * scale) / 2;
-    const y = (innerHeight - STAGE.height * scale) / 2;
-    stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-    onResize();
+    const box = probe.getBoundingClientRect();
+    const style = getComputedStyle(probe);
+    const [top, right, bottom, left] = [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat);
+    const key = [box.width, box.height, top, right, bottom, left, devicePixelRatio].join();
+    if (key === last || !box.width || !box.height) return;
+    last = key;
+    const frame = frameFor(box.width, box.height, { top, right, bottom, left }, phones);
+    stage.dataset.layout = frame.kind;
+    stage.classList.toggle('short', frame.kind === 'tall' ? frame.height < 1860 : frame.kind === 'low' && frame.width < 2200);
+    stage.style.width = `${frame.width}px`;
+    stage.style.height = `${frame.height}px`;
+    stage.style.transform = `translate(${frame.left}px, ${frame.top}px) scale(${frame.scale})`;
+    stage.style.setProperty('--bar', `${frame.bar}px`);
+    for (const [side, by] of Object.entries(frame.insets)) stage.style.setProperty(`--in-${side}`, `${by}px`);
+    onFit(frame);
   };
   addEventListener('resize', fit);
+  globalThis.visualViewport?.addEventListener('resize', fit);
+  new ResizeObserver(fit).observe(probe);
   fit();
 }
 

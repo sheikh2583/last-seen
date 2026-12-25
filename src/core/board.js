@@ -100,6 +100,18 @@ export function rankFor(board, pointer, score) {
 }
 
 /**
+ * Who a player is chasing: the nearest score that still beats theirs, among the lines a board shows. A tie goes to the
+ * earlier score, so being level is not enough.
+ * @template {{score: number}} Line
+ * @param {readonly Line[]} lines best first
+ * @param {number} score
+ * @returns {Line | null} null when nobody is ahead
+ */
+export function rivalFor(lines, score) {
+  return lines.filter((line) => line.score >= score).at(-1) ?? null;
+}
+
+/**
  * @param {unknown} value
  * @returns {value is Day}
  */

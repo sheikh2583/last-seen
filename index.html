@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Last to Know</title>
-  <meta name="description" content="A one-minute booth game about map awareness. You see where they were. You have to know where they are.">
+  <meta name="description" content="A one-minute booth game about map awareness, where the crowd finds out before the player does.">
   <meta name="theme-color" content="#a8d0c3">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles/game.css">
@@ -17,24 +18,32 @@
   <header id="hud">
     <div id="round"></div>
     <div id="prompt" aria-live="polite"></div>
-    <div id="score"></div>
+    <div id="tally">
+      <div id="score"></div>
+      <div id="rival"></div>
+    </div>
   </header>
+  <div id="fuse" hidden><i></i></div>
+  <div id="finale" hidden><span data-write="Last round"></span><span data-write="Double points"></span></div>
   <div id="verdict" aria-live="polite" hidden>
     <div id="grade"></div>
-    <div id="detail"></div>
+    <div id="account"><span id="points"></span><span id="detail"></span></div>
+    <div id="streak" hidden></div>
   </div>
   <div id="warning" role="status" hidden></div>
 
   <section id="attract" aria-label="Last to Know">
     <h1 data-write="Last to Know"></h1>
-    <p id="pitch"><span data-write="You see where they were."></span><span data-write="You have to know where they are."></span><span class="how" data-write="Follow them under the clouds, then tap."></span></p>
+    <p id="pitch"><span data-write="The crowd finds out before you do."></span><span class="how" data-write="Follow the runner under the clouds."></span><span class="how" data-write="Tap where it is now."></span></p>
     <button id="play" type="button" data-write="Tap to play"></button>
+    <button id="watch" type="button" data-write="Open the crowd screen" hidden></button>
+    <p id="watch-note" data-write="On a computer, a second window shows the crowd the answer first" hidden></p>
     <aside class="sign" id="today">
       <h2 data-write="Best today"></h2>
-      <h3 data-write="Mouse"></h3>
-      <ol id="top-mouse" class="board"></ol>
-      <h3 data-write="Touch"></h3>
-      <ol id="top-touch" class="board"></ol>
+      <div class="boards">
+        <div><h3 data-write="Mouse"></h3><ol id="top-mouse" class="board"></ol></div>
+        <div><h3 data-write="Touch"></h3><ol id="top-touch" class="board"></ol></div>
+      </div>
     </aside>
   </section>
 
@@ -44,6 +53,7 @@
       <div id="total"></div>
       <ul id="facts">
         <li id="rank"></li>
+        <li id="short"></li>
         <li id="best"></li>
         <li id="average"></li>
       </ul>
@@ -82,6 +92,7 @@
         <h3>Screens</h3>
         <button type="button" id="open-crowd">Open crowd screen</button>
         <button type="button" id="full-screen">Full screen</button>
+        <label class="line"><input type="checkbox" id="crowd-button"> Offer the crowd screen on the start screen</label>
         <h3>Sound</h3>
         <label class="line"><input type="checkbox" id="sound"> Sound on</label>
         <label class="line">Volume <input type="range" id="volume" min="0" max="1" step="0.05"></label>

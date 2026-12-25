@@ -5,68 +5,68 @@
     {
       "name": "beginner",
       "sameGlimpses": true,
-      "mean": 1050,
+      "mean": 1064,
       "luckOfTheLayout": 14,
       "share": 0.013,
-      "playToPlay": 352,
+      "playToPlay": 359,
       "shareOfVariance": 0.002,
-      "p5": 1004,
-      "p95": 1097
+      "p5": 1018,
+      "p95": 1113
     },
     {
       "name": "average",
       "sameGlimpses": true,
-      "mean": 1545,
+      "mean": 1576,
       "luckOfTheLayout": 18,
       "share": 0.012,
-      "playToPlay": 278,
+      "playToPlay": 289,
       "shareOfVariance": 0.004,
-      "p5": 1502,
-      "p95": 1591
+      "p5": 1532,
+      "p95": 1623
     },
     {
       "name": "sharp",
       "sameGlimpses": true,
-      "mean": 1889,
+      "mean": 1967,
       "luckOfTheLayout": 13,
       "share": 0.007,
-      "playToPlay": 100,
-      "shareOfVariance": 0.016,
-      "p5": 1865,
-      "p95": 1912
+      "playToPlay": 124,
+      "shareOfVariance": 0.011,
+      "p5": 1941,
+      "p95": 1992
     },
     {
       "name": "beginner",
       "sameGlimpses": false,
-      "mean": 1021,
-      "luckOfTheLayout": 106,
+      "mean": 1036,
+      "luckOfTheLayout": 108,
       "share": 0.104,
-      "playToPlay": 326,
-      "shareOfVariance": 0.096,
-      "p5": 792,
-      "p95": 1175
+      "playToPlay": 334,
+      "shareOfVariance": 0.095,
+      "p5": 804,
+      "p95": 1194
     },
     {
       "name": "average",
       "sameGlimpses": false,
-      "mean": 1474,
-      "luckOfTheLayout": 127,
-      "share": 0.086,
-      "playToPlay": 263,
-      "shareOfVariance": 0.188,
-      "p5": 1241,
-      "p95": 1634
+      "mean": 1505,
+      "luckOfTheLayout": 128,
+      "share": 0.085,
+      "playToPlay": 274,
+      "shareOfVariance": 0.179,
+      "p5": 1268,
+      "p95": 1668
     },
     {
       "name": "sharp",
       "sameGlimpses": false,
-      "mean": 1830,
-      "luckOfTheLayout": 132,
-      "share": 0.072,
-      "playToPlay": 98,
-      "shareOfVariance": 0.644,
-      "p5": 1574,
-      "p95": 1985
+      "mean": 1905,
+      "luckOfTheLayout": 134,
+      "share": 0.07,
+      "playToPlay": 123,
+      "shareOfVariance": 0.543,
+      "p5": 1648,
+      "p95": 2067
     }
   ]
 }

@@ -92,6 +92,7 @@ function saveCsv() {
 
 const dialog = /** @type {HTMLDialogElement} */ (byId('staff'));
 const soundBox = /** @type {HTMLInputElement} */ (byId('sound'));
+const crowdButton = /** @type {HTMLInputElement} */ (byId('crowd-button'));
 const volume = /** @type {HTMLInputElement} */ (byId('volume'));
 const idle = /** @type {HTMLInputElement} */ (byId('idle'));
 
@@ -104,9 +105,17 @@ function saveSettings(change) {
 
 const showIdle = () => { byId('idle-value').textContent = `${idle.value} seconds`; };
 
-byId('open-crowd').addEventListener('click', () => {
-  window.open(`crowd.html${location.search}`, 'last-to-know-crowd', 'popup,width=1280,height=720');
-});
+/**
+ * Opens the crowd screen in a window of its own, in the far corner, so that the game stays in sight on a single screen.
+ * @returns {boolean} false if the browser would not
+ */
+export function openCrowd() {
+  const [width, height] = [960, 540];
+  const place = `left=${Math.max(0, screen.availWidth - width)},top=${Math.max(0, screen.availHeight - height)}`;
+  return window.open(`crowd.html${location.search}`, 'last-to-know-crowd', `popup,width=${width},height=${height},${place}`) !== null;
+}
+
+byId('open-crowd').addEventListener('click', openCrowd);
 byId('full-screen').addEventListener('click', () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen();
@@ -117,6 +126,7 @@ askTwice(/** @type {HTMLButtonElement} */ (byId('new-day')), 'Clear today\'s boa
   listScores();
 });
 soundBox.addEventListener('change', () => saveSettings({ sound: soundBox.checked }));
+crowdButton.addEventListener('change', () => saveSettings({ crowdButton: crowdButton.checked }));
 volume.addEventListener('input', () => saveSettings({ volume: Number(volume.value) }));
 idle.addEventListener('input', () => {
   saveSettings({ idleLimit: Number(idle.value) });
@@ -130,6 +140,7 @@ export function openStaffPanel(next) {
   if (dialog.open) return;
   const { settings } = next.storage;
   soundBox.checked = settings.sound;
+  crowdButton.checked = settings.crowdButton;
   volume.value = String(settings.volume);
   idle.min = String(IDLE_RANGE.min);
   idle.max = String(IDLE_RANGE.max);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TIMING } from '../src/core/config.js';
+import { squareAt, SQUARES } from '../src/core/grid.js';
 import { createLayout, runnerAt, SEEN } from '../src/core/layout.js';
 import { distance, pointAt } from '../src/core/path.js';
 import { advance, createSession, currentRound, tap } from '../src/core/session.js';
@@ -136,4 +137,29 @@ test('while the player waits for the reveal, their score does not give the answe
   state = tap(state, { ...runnerAt(round.runners[round.target], SEEN + 2), pointer: 'mouse' }, { crowd: true });
   assert.equal(viewFor(state, 'player').score, before);
   assert.ok(viewFor(state, 'crowd').score > before);
+});
+
+test('the squares cover the court once, and every place is in the square drawn round it', () => {
+  assert.equal(SQUARES.length, 18);
+  assert.equal(squareAt({ x: 41, y: 161 }).name, 'A1');
+  assert.equal(squareAt({ x: 1879, y: 1049 }).name, 'F3');
+  assert.equal(squareAt({ x: 0, y: 2000 }).name, 'A3');
+  for (let x = 45; x < 1880; x += 61) {
+    for (let y = 165; y < 1050; y += 47) {
+      const square = squareAt({ x, y });
+      assert.ok(x >= square.x && x <= square.x + square.width && y >= square.y && y <= square.y + square.height);
+    }
+  }
+});
+
+test('a run of good calls reaches a screen only together with the answer', () => {
+  let state = createSession(createLayout(9));
+  for (let round = 0; round < 2; round++) {
+    while (state.phase !== 'cover') state = advance(state, 0.05, { crowd: true });
+    assert.equal(viewFor(state, 'crowd').reveal, null);
+    const { runners, target } = currentRound(state);
+    state = tap(state, { ...runnerAt(runners[target], SEEN), pointer: 'mouse' }, { crowd: true });
+  }
+  assert.equal(viewFor(state, 'player').reveal, null);
+  assert.equal(viewFor(state, 'crowd').reveal?.streak, 2);
 });

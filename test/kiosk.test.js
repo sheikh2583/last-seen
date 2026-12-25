@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  advanceKiosk, BOARD_TIME, callOn, createKiosk, deleteLetter, PLAY_GRACE, showBoard, startPlay, submitName, touchKiosk,
+  advanceKiosk, BOARD_TIME, callOn, createKiosk, deleteLetter, onCourt, PLAY_GRACE, showBoard, startPlay, submitName, touchKiosk,
   typeLetter, warningFor,
 } from '../src/core/kiosk.js';
 import { Random } from '../src/core/random.js';
@@ -178,4 +178,15 @@ test('3,000 plays by careless people always come back to a clean attract screen'
     if (resulted) finished++; else abandoned++;
   }
   assert.ok(finished > 1500 && abandoned > 300, `${finished} finished, ${abandoned} walked off`);
+});
+
+test('a tap on the score bar is not a call, and one on the court still is', () => {
+  let kiosk = startPlay(7);
+  while (kiosk.session.phase !== 'cover') kiosk = advanceKiosk(kiosk, 0.1, around);
+  const onScore = callOn(kiosk, { x: 1700, y: 60, pointer: 'mouse' }, true);
+  assert.equal(onScore.session, kiosk.session);
+  assert.equal(onScore.idle, 0, 'but someone is there');
+  assert.equal(callOn(onScore, call, true).session.phase, 'hold');
+  assert.ok(onCourt({ x: 40, y: 160 }) && onCourt({ x: 1880, y: 1050 }));
+  assert.ok(!onCourt({ x: 900, y: 130 }) && !onCourt({ x: 900, y: 1090 }));
 });

@@ -244,6 +244,115 @@ async function touch(url) {
   }
 }
 
+/** The screens the game is checked on, each with a whole play, turned once in the middle of a round. */
+const SCREENS = [
+  { name: 'small phone', width: 360, height: 640, touch: true },
+  { name: 'small phone with the browser\'s bars', width: 360, height: 560, touch: true },
+  { name: 'phone', width: 375, height: 812, touch: true, shots: true },
+  { name: 'large phone', width: 412, height: 915, touch: true },
+  { name: 'phone on its side', width: 812, height: 375, touch: true, shots: true },
+  { name: 'small phone on its side', width: 640, height: 360, touch: true },
+  { name: 'upright tablet', width: 768, height: 1024, touch: true },
+  { name: 'tablet', width: 1180, height: 820, touch: true },
+  { name: 'laptop', width: 1366, height: 768, touch: false },
+  { name: 'booth screen', width: 1920, height: 1080, touch: false },
+];
+
+/** Everything on show that is cut off by the edge of the window, and every button too small for a thumb. */
+const LAYOUT = `(() => {
+  const shown = (part) => part.getClientRects().length > 0 && getComputedStyle(part).visibility !== 'hidden';
+  const parts = [...document.querySelectorAll('#stage button:not(#staff-corner), #stage .lettering, #fuse, #stage .sign')].filter(shown);
+  const name = (part) => part.closest('[id]').id + ':' + (part.textContent || part.className).slice(0, 20);
+  const outside = parts.filter((part) => {
+    if (part.closest('#finale')) return false;
+    const { left, top, right, bottom } = part.getBoundingClientRect();
+    return left < -1 || top < -1 || right > innerWidth + 1 || bottom > innerHeight + 1;
+  }).map(name);
+  const small = parts.filter((part) => part.matches('button')).map((part) => {
+    const { width, height } = part.getBoundingClientRect();
+    return Math.min(width, height);
+  });
+  const { scrollWidth, scrollHeight } = document.documentElement;
+  return { outside, smallest: Math.min(999, ...small), scrolls: scrollWidth > innerWidth || scrollHeight > innerHeight || scrollX || scrollY };
+})()`;
+
+/**
+ * One whole play on one size of screen. In round 3 the screen is turned under cloud, the call is made on the turned
+ * screen, and then it is turned back.
+ * @param {string} url
+ * @param {typeof SCREENS[number]} screen
+ */
+async function size(url, { name, width, height, touch: fingers, shots }) {
+  const chrome = await Chrome.launch();
+  const where = `${name}, ${width} x ${height}`;
+  try {
+    const page = await chrome.open(`${url}?test&speed=3`, { width, height, scale: fingers ? 2 : 1, touch: fingers, before: SCORES });
+    const robot = new Robot(page, { touch: fingers, speed: 3 });
+    const shot = async (/** @type {string} */ what) => { if (shots) await picture(page, `${name.replaceAll(' ', '-')}-${what}`); };
+    /** @type {{outside: string[], smallest: number, scrolls: boolean}[]} */
+    const looks = [];
+    const look = async () => looks.push(await page.run(LAYOUT));
+    await robot.arrive('attract');
+    await robot.wait(`lastToKnow.kiosk.session.phase === 'watch' && lastToKnow.kiosk.session.clock > 1`, 20);
+    await look();
+    await shot('attract');
+    await robot.start();
+    await robot.wait(`lastToKnow.kiosk.session.phase === 'watch'`, 5);
+    await robot.tap(900, 600);
+    await sleep(60);
+    const early = await page.run(`document.getElementById('prompt').textContent.trim()`);
+    let turned = false;
+    for (let round = 0; round < 6; round++) {
+      if (round === 2) {
+        await robot.wait(`lastToKnow.kiosk.session.round === 2 && lastToKnow.kiosk.session.phase === 'cover'`, 20);
+        const before = await page.run('({ seed: lastToKnow.kiosk.session.layout.seed, clock: lastToKnow.kiosk.session.clock })');
+        await page.resize(height, width, fingers ? 2 : 1);
+        await page.until(`Math.abs(lastToKnow.frame.width * lastToKnow.frame.scale - ${height}) < 2`, 5);
+        await look();
+        await robot.call(2, { after: 0.9 });
+        const after = await page.run(`(({ screen, session }) => ({ screen, seed: session.layout.seed, round: session.round, miss: session.results[2]?.miss }))(lastToKnow.kiosk)`);
+        await page.resize(width, height, fingers ? 2 : 1);
+        turned = after.screen === 'play' && after.seed === before.seed && after.round === 2 && after.miss !== undefined && after.miss !== null && after.miss < 60;
+      } else {
+        await robot.call(round, { after: 1.3, off: { x: [0, 30, 0, 80, 40, 12][round], y: [0, -20, 0, 25, 170, 6][round] } });
+      }
+      await robot.wait(`lastToKnow.kiosk.session.round > ${round} || lastToKnow.kiosk.session.phase === 'done' || (lastToKnow.kiosk.session.phase === 'reveal' && lastToKnow.kiosk.session.clock > 2)`, 8);
+      await look();
+      if (round === 4) {
+        await robot.wait(`lastToKnow.kiosk.session.round === 5 && lastToKnow.kiosk.session.phase === 'watch' && lastToKnow.kiosk.session.clock > 0.6`, 8);
+        await look();
+        await shot('play');
+      }
+      if (round === 5) await shot('reveal');
+    }
+    await robot.arrive('result');
+    await robot.wait('lastToKnow.kiosk.shown > 1.8', 4);
+    await robot.spell('ZOE');
+    await look();
+    await shot('result');
+    await robot.press('#save');
+    await robot.arrive('board', 5);
+    await sleep(60);
+    await look();
+    const saved = await page.run('lastToKnow.board.today.entries.at(-1)');
+    await robot.press('#next');
+    const left = await robot.leftovers();
+    const outside = [...new Set(looks.flatMap((seen) => seen.outside))];
+    const smallest = Math.min(...looks.map((seen) => seen.smallest));
+    const right = saved.name === 'ZOE' && saved.pointer === (fingers ? 'touch' : 'mouse') && saved.score > 0;
+    return [
+      check(`${where}: a whole play, saved on the right board, and clean for the next`, right && !left.length && !page.problems.length,
+        [`${saved.score} points`, ...left, ...page.problems].join('; ')),
+      check(`${where}: turned in the middle of a round, it is the same round with the runner in the same place`, turned),
+      check(`${where}: nothing cut off, nothing scrolls, every button at least 44 px`,
+        !outside.length && !looks.some((seen) => seen.scrolls) && smallest >= 44, [`smallest ${smallest.toFixed(0)} px`, ...outside].join('; ')),
+      check(`${where}: a tap before the clouds close is answered`, early === 'Wait for the clouds', early),
+    ];
+  } finally {
+    await chrome.close();
+  }
+}
+
 /** People who leave, and staff. @param {string} url */
 async function people(url) {
   const chrome = await Chrome.launch();
@@ -395,7 +504,15 @@ async function offline() {
 
 const server = await serve(0);
 const began = performance.now();
-const checks = (await Promise.all([secrecy(server.url), touch(server.url), people(server.url), busy(server.url), offline()])).flat();
+const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
+/** @param {string} name */
+const wanted = (name) => !only || only === name;
+const { url } = server;
+// In two goes: the first has a play at booth speed whose timing is measured, so it gets the computer to itself.
+const checks = [
+  ...await Promise.all(wanted('booth') ? [secrecy(url), touch(url), people(url), busy(url), offline()] : []),
+  ...await Promise.all(wanted('sizes') ? SCREENS.map((screen) => size(url, screen)) : []),
+].flat();
 server.close();
 const failed = checks.filter(({ ok }) => !ok).length;
 const lines = checks.map(({ what, ok, detail }) => `| ${ok ? 'pass' : '**FAIL**'} | ${what} | ${detail} |`);
