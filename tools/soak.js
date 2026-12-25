@@ -47,9 +47,9 @@ const FRAMES = `(() => {
 /** Notes what the game looked like in the frame where one screen gave way to another. Keeps the last few. */
 const CHANGES = `(() => {
   window.changes = [];
-  let before = lastSeen.kiosk;
+  let before = lastToKnow.kiosk;
   const look = () => {
-    const { kiosk } = lastSeen;
+    const { kiosk } = lastToKnow;
     if (kiosk.screen !== before.screen) {
       window.changes.push({ from: before.screen, to: kiosk.screen, idle: before.idle, name: kiosk.name });
       if (window.changes.length > 4) window.changes.shift();
@@ -79,7 +79,7 @@ async function play(robot, kind, random) {
     return kind;
   }
   if (kind === 'hammer') {
-    while (await page.run(`lastSeen.kiosk.screen === 'play'`)) {
+    while (await page.run(`lastToKnow.kiosk.screen === 'play'`)) {
       await robot.tap(random.between(20, 1900), random.between(20, 1060));
     }
   } else {
@@ -88,7 +88,7 @@ async function play(robot, kind, random) {
       await robot.call(round, { after: random.between(0.3, 3.5), off });
     }
   }
-  await robot.wait(`lastSeen.kiosk.screen !== 'play'`, 90);
+  await robot.wait(`lastToKnow.kiosk.screen !== 'play'`, 90);
   await page.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
   const ended = await page.run(`changes.findLast(({ from }) => from === 'play')`);
   if (ended.to !== 'result') {
@@ -98,26 +98,26 @@ async function play(robot, kind, random) {
   }
   if (ended.name) throw new Error('the last player\'s letters were still there');
   if (kind === 'skip') {
-    await page.until('lastSeen.kiosk.shown > 0.5');
+    await page.until('lastToKnow.kiosk.shown > 0.5');
     await robot.press('#skip');
   } else {
-    await page.until('lastSeen.kiosk.shown > 0.5');
+    await page.until('lastToKnow.kiosk.shown > 0.5');
     // Someone still hammering when the result appears can type a letter or two. They are the player's own.
-    while (await page.run(`lastSeen.kiosk.name !== ''`)) await robot.press('#keys .delete');
+    while (await page.run(`lastToKnow.kiosk.name !== ''`)) await robot.press('#keys .delete');
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const length = kind === 'leave at the name' ? 1 + random.index(2) : 3;
     await robot.spell(Array.from({ length }, () => letters[random.index(26)]).join(''));
     if (kind === 'leave at the name') return kind;
     await robot.press('#save');
     await sleep(30);
-    if (await page.run('lastSeen.kiosk.refused')) {
+    if (await page.run('lastToKnow.kiosk.refused')) {
       // A random name can land on the blocklist.
       await robot.spell('XYZ');
       await robot.press('#save');
     }
     await robot.arrive('board', 5);
     if (random.next() < 0.5) {
-      await page.until('lastSeen.kiosk.shown > 0.5');
+      await page.until('lastToKnow.kiosk.shown > 0.5');
       await robot.press('#next');
     }
   }
@@ -149,7 +149,7 @@ async function machine(url, index, count) {
     const robot = new Robot(page, { speed });
     await page.send('Performance.enable');
     await crowd.send('Performance.enable');
-    await page.until('lastSeen.crowd');
+    await page.until('lastToKnow.crowd');
     await page.run(FRAMES);
     await page.run(CHANGES);
     /** @type {string[]} */
@@ -178,7 +178,7 @@ async function machine(url, index, count) {
       }
     }
     samples.push({ play: total, player: await measure(page), crowd: await measure(crowd) });
-    const kept = await page.run('lastSeen.board.today.entries.length');
+    const kept = await page.run('lastToKnow.board.today.entries.length');
     if (kept !== saved) faults.push(`${saved} scores were saved but the board holds ${kept}`);
     faults.push(...page.problems, ...crowd.problems);
     /** @type {number[]} */

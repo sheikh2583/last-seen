@@ -1,7 +1,7 @@
 import { createBoard, parseBoard, startDay } from '../core/board.js';
 
-const BOARD = 'last-seen.board';
-const SETTINGS = 'last-seen.settings';
+const BOARD = 'last-to-know.board';
+const SETTINGS = 'last-to-know.settings';
 
 /** @typedef {{sound: boolean, volume: number, idleLimit: number}} Settings */
 

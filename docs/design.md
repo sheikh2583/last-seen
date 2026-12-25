@@ -1,8 +1,12 @@
-# Last Seen: design
+# Last to Know: design
 
 A one-minute booth game about map awareness. You see where they were. You have to know where they are.
 
 Entry for Cloud9 x JetBrains: Sky's The Limit 2026, Category 3 (Event Mini Game).
+
+## The name
+
+The game was built under the working title Last Seen. Its owner then chose Last to Know, from three names Claude Code suggested: another entry was already using the first name, and the new one says what is different here. The player is the last to find out.
 
 ## The problem
 

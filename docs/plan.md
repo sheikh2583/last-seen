@@ -1,4 +1,4 @@
-# Last Seen: build plan
+# Last to Know: build plan
 
 **Goal:** a booth game that runs offline from static files, with a crowd window that learns each answer about 1.5 s before the player.
 

@@ -23,7 +23,7 @@
  * @property {number | null} saved id of the score just added
  */
 
-const NAME = 'last-seen';
+const NAME = 'last-to-know';
 /** Seconds without a sign of life before the other window counts as gone. */
 const GONE_AFTER = 2.5;
 

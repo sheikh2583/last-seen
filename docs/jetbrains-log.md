@@ -1,6 +1,6 @@
 # JetBrains tools: what was used and what came of it
 
-WebStorm 2026.3.2, with the project open, driven by Claude Code over WebStorm's built-in MCP server. Written as the work happened, dead ends included. All on 25 December 2026.
+WebStorm 2026.3.2, with the project open, driven by Claude Code over WebStorm's built-in MCP server. Written as the work happened, dead ends included. All on 25 December 2026, while the game still had its working title, Last Seen.
 
 | Step | Tool | What happened | What changed |
 |---|---|---|---|

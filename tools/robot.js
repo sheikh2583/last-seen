@@ -8,7 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 /** Where the named runner is at this moment, worked out in the page by the game's own code; null if it is too late to call. */
 const TRUTH = `(async () => {
   const { runnerAt, SEEN } = await import('./src/core/layout.js');
-  const { screen, session } = lastSeen.kiosk;
+  const { screen, session } = lastToKnow.kiosk;
   if (screen !== 'play' || session.phase !== 'cover') return null;
   const round = session.layout.rounds[session.round];
   return runnerAt(round.runners[round.target], SEEN + session.clock);
@@ -16,7 +16,7 @@ const TRUTH = `(async () => {
 
 /** What must be true of a machine that is ready for the next person. */
 const LEFTOVERS = `(() => {
-  const { kiosk } = lastSeen;
+  const { kiosk } = lastToKnow;
   const shown = (id) => !document.getElementById(id).hidden;
   return [
     kiosk.screen !== 'attract' && 'not on the attract screen',
@@ -91,7 +91,7 @@ export class Robot {
    * @param {number} [seconds] of the game's clock; a walk-off takes up to 38
    */
   arrive(screen, seconds = 45) {
-    return this.wait(`lastSeen.kiosk.screen === '${screen}'`, seconds);
+    return this.wait(`lastToKnow.kiosk.screen === '${screen}'`, seconds);
   }
 
   async start() {
@@ -108,7 +108,7 @@ export class Robot {
    */
   async call(round, { after = 1.5, off = { x: 0, y: 0 } } = {}) {
     await this.wait(`(() => {
-      const { screen, session } = lastSeen.kiosk;
+      const { screen, session } = lastToKnow.kiosk;
       return screen !== 'play' || session.round > ${round}
         || (session.round === ${round} && session.phase === 'cover' && session.clock >= ${after});
     })()`, 90);
@@ -124,7 +124,7 @@ export class Robot {
    * @param {string} name
    */
   async spell(name) {
-    await this.page.until('lastSeen.kiosk.shown > 0.5');
+    await this.page.until('lastToKnow.kiosk.shown > 0.5');
     for (const letter of name) await this.press(`#keys button:nth-child(${letter.charCodeAt(0) - 64})`);
     await sleep(40);
   }

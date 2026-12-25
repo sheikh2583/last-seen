@@ -2,15 +2,15 @@
 
 Text for each field. Numbers match the files in `results/`.
 
-**Project name:** Last Seen
+**Project name:** Last to Know
 
 **Elevator pitch (under 200 characters):** You see where they were. You have to know where they are. A one-minute booth game about map awareness, where the queue learns the answer before the player does.
 
 **Category:** Event Mini Game
 
-**Try it out links:** https://sheikh2583.github.io/last-seen/ · https://github.com/sheikh2583/last-seen
+**Try it out links:** https://sheikh2583.github.io/last-to-know/ · https://github.com/sheikh2583/last-to-know
 
-**AI-powered workflow story:** https://github.com/sheikh2583/last-seen/blob/main/AI_SHOWCASE.md
+**AI-powered workflow story:** https://github.com/sheikh2583/last-to-know/blob/main/AI_SHOWCASE.md
 
 **Built with:** javascript, html5, css3, canvas, web-audio, broadcastchannel, service-worker, node.js, webstorm, claude-code
 
@@ -43,7 +43,7 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 ## How we know it holds up
 
 - **600 plays back to back, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, at eight times normal speed. After every play the machine was clean for the next person, and memory settled at 1.8 MB.
-- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 43 milliseconds.
+- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 46 milliseconds.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
 - **58 unit tests and 31 checks on the finished game**, offline play and touch included, all passing. Every result is in the repository with the command that made it.
 
@@ -62,7 +62,7 @@ Claude Code wrote it with WebStorm 2026.3 open on the project and connected thro
 - **Nine shared run configurations** in `.idea`. Open the folder in WebStorm and the game, the crowd screen, the tests, the simulations and the soak are all in the run menu.
 - **The IDE's browser**, where Claude Code played a round from screenshots alone and landed 1.5 metres from the runner.
 
-Every step is in the log: https://github.com/sheikh2583/last-seen/blob/main/docs/jetbrains-log.md
+Every step is in the log: https://github.com/sheikh2583/last-to-know/blob/main/docs/jetbrains-log.md
 
 ## Challenges we ran into
 
@@ -76,6 +76,6 @@ The second and a half between the crowd knowing and the player knowing. And a ma
 
 Tests share the blind spots of whoever wrote them. The finds that mattered came from outside the code: a simulation that broke the rules, an IDE that saw what green tests could not, and a reviewer with no history.
 
-## What's next for Last Seen
+## What's next for Last to Know
 
 A real queue. Then new courts, and a duel on two screens.

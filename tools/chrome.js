@@ -25,7 +25,7 @@ export class Chrome {
   static async launch({ headless = true, flags = [] } = {}) {
     const path = PLACES.find((place) => place && existsSync(place));
     if (!path) throw new Error('Chrome was not found. Set the CHROME environment variable to its path.');
-    const profile = mkdtempSync(join(tmpdir(), 'last-seen-'));
+    const profile = mkdtempSync(join(tmpdir(), 'last-to-know-'));
     const child = spawn(path, [
       ...(headless ? ['--headless=new'] : []),
       '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',

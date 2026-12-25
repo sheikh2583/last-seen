@@ -36,12 +36,12 @@ const check = (what, ok, detail = '') => ({ what, ok, detail: String(detail) });
 const picture = (page, name) => page.picture(write ? join(pictures, `${name}.png`) : undefined);
 
 /** A few scores to start with, so the boards in the pictures are not empty. */
-const SCORES = `if (location.protocol !== 'about:' && !localStorage.getItem('last-seen.board')) {
+const SCORES = `if (location.protocol !== 'about:' && !localStorage.getItem('last-to-know.board')) {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const date = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
   const scores = [['MIA', 1310, 'mouse'], ['KOZ', 1122, 'mouse'], ['ADA', 984, 'mouse'], ['ZED', 1076, 'touch'], ['LOU', 788, 'touch']];
-  localStorage.setItem('last-seen.board', JSON.stringify({ version: 1, nextId: 6, past: [], today: { date, entries: scores.map(
+  localStorage.setItem('last-to-know.board', JSON.stringify({ version: 1, nextId: 6, past: [], today: { date, entries: scores.map(
     ([name, score, pointer], i) => ({ id: i + 1, name, score, pointer, averageMiss: 70, bestMiss: 10, at: now.toISOString() })) } }));
 }`;
 
@@ -52,7 +52,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const PLAYING = `(({ session: { round, phase, clock, layout } }) => {
   const at = layout.rounds[round].glimpseAt;
   return { round, phase, gap: phase === 'cover' && at !== null && clock >= at && clock < at + 0.3 };
-})(lastSeen.kiosk)`;
+})(lastToKnow.kiosk)`;
 
 /**
  * Watches a window's canvas for the runners' own colours and for bare court, a few times a second. A sample counts only when the window
@@ -90,7 +90,7 @@ const WATCHER = (view) => `(() => {
 
 /** Keeps every message the crowd window is sent, with the time it arrived. */
 const EAVESDROP = `window.heard = [];
-new BroadcastChannel('last-seen').addEventListener('message', ({ data }) => {
+new BroadcastChannel('last-to-know').addEventListener('message', ({ data }) => {
   if (data.type === 'state') window.heard.push({ at: performance.timeOrigin + performance.now(), data });
 });`;
 
@@ -101,8 +101,8 @@ async function secrecy(url) {
     const crowd = await chrome.open(`${url}crowd.html?test`, { before: SCORES + EAVESDROP });
     const page = await chrome.open(`${url}?test`, { before: SCORES });
     const robot = new Robot(page);
-    await page.until('lastSeen.crowd');
-    await page.until(`lastSeen.kiosk.session.phase === 'reveal' && lastSeen.kiosk.session.clock > 1.9`);
+    await page.until('lastToKnow.crowd');
+    await page.until(`lastToKnow.kiosk.session.phase === 'reveal' && lastToKnow.kiosk.session.clock > 1.9`);
     await Promise.all([picture(page, 'attract'), picture(crowd, 'crowd-attract')]);
     await robot.start();
     const began = performance.now();
@@ -111,27 +111,27 @@ async function secrecy(url) {
     const locks = [];
     for (let round = 0; round < 6; round++) {
       if (round === 3) {
-        await page.until(`lastSeen.kiosk.session.round === 3 && lastSeen.kiosk.session.phase === 'watch' && lastSeen.kiosk.session.clock > 1`);
+        await page.until(`lastToKnow.kiosk.session.round === 3 && lastToKnow.kiosk.session.phase === 'watch' && lastToKnow.kiosk.session.clock > 1`);
         await picture(page, 'watch');
       }
       if (round === 3) {
-        await page.until(`lastSeen.kiosk.session.round === 3 && lastSeen.kiosk.session.phase === 'cover' && lastSeen.kiosk.session.clock > 0.9`);
+        await page.until(`lastToKnow.kiosk.session.round === 3 && lastToKnow.kiosk.session.phase === 'cover' && lastToKnow.kiosk.session.clock > 0.9`);
         await Promise.all([picture(page, 'cover'), picture(crowd, 'crowd-cover')]);
       }
       const [x, y] = errors[round];
       // In two rounds, wait for the glimpse, so that there is one to look at.
-      const glimpse = round === 2 || round === 4 ? await page.run(`lastSeen.kiosk.session.layout.rounds[${round}].glimpseAt`) : 0;
+      const glimpse = round === 2 || round === 4 ? await page.run(`lastToKnow.kiosk.session.layout.rounds[${round}].glimpseAt`) : 0;
       await robot.call(round, { after: glimpse ? glimpse + 0.35 : [2.5, 2.2, 0, 1.4, 0, 1.3][round], off: { x, y } });
       locks.push(await page.run(`(async () => {
-        while (lastSeen.kiosk.session.phase === 'cover') await new Promise(requestAnimationFrame);
-        return performance.timeOrigin + performance.now() - lastSeen.kiosk.session.clock * 1000;
+        while (lastToKnow.kiosk.session.phase === 'cover') await new Promise(requestAnimationFrame);
+        return performance.timeOrigin + performance.now() - lastToKnow.kiosk.session.clock * 1000;
       })()`));
       if (round === 3) {
         await sleep(700);
         await Promise.all([picture(page, 'locked'), picture(crowd, 'crowd-knows')]);
       }
       if (round === 3 || round === 5) {
-        await page.until(`lastSeen.kiosk.session.phase === 'reveal' && lastSeen.kiosk.session.clock > 1.9`);
+        await page.until(`lastToKnow.kiosk.session.phase === 'reveal' && lastToKnow.kiosk.session.clock > 1.9`);
         await picture(page, round === 3 ? 'reveal' : 'reveal-three');
       }
     }
@@ -143,7 +143,7 @@ async function secrecy(url) {
     await robot.arrive('board', 5);
     await sleep(500);
     await Promise.all([picture(page, 'board'), picture(crowd, 'crowd-board')]);
-    const saved = await page.run('lastSeen.board.today.entries.at(-1)');
+    const saved = await page.run('lastToKnow.board.today.entries.at(-1)');
     await robot.press('#next');
     const left = await robot.leftovers();
 
@@ -202,15 +202,15 @@ async function touch(url) {
     // A palm lands before the clouds close and stays there.
     const palm = { x: 60, y: 700, id: 7 };
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [palm] });
-    await page.until(`lastSeen.kiosk.session.phase === 'cover' && lastSeen.kiosk.session.clock > 1`);
+    await page.until(`lastToKnow.kiosk.session.phase === 'cover' && lastToKnow.kiosk.session.clock > 1`);
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [palm, { x: 600, y: 400, id: 8 }] });
     await sleep(60);
-    const pastPalm = await page.run('Boolean(lastSeen.kiosk.session.results[0]?.call)');
+    const pastPalm = await page.run('Boolean(lastToKnow.kiosk.session.results[0]?.call)');
     await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     for (let round = 1; round < 6; round++) {
       await robot.call(round, { after: 1.2, off: { x: 25, y: -15 } });
       if (round === 4) {
-        await page.until(`lastSeen.kiosk.session.round === 5 && lastSeen.kiosk.session.phase === 'watch'`);
+        await page.until(`lastToKnow.kiosk.session.round === 5 && lastToKnow.kiosk.session.phase === 'watch'`);
         await picture(page, 'tablet-play');
       }
     }
@@ -219,7 +219,7 @@ async function touch(url) {
     await robot.spell(rude);
     await robot.press('#save');
     await sleep(200);
-    const refused = await page.run('lastSeen.kiosk.refused && lastSeen.kiosk.screen === "result"');
+    const refused = await page.run('lastToKnow.kiosk.refused && lastToKnow.kiosk.screen === "result"');
     await robot.spell('SKY');
     await picture(page, 'tablet-result');
     const sizes = await page.run(`[...document.querySelectorAll('#keys button, #choices button')].map((key) => {
@@ -228,7 +228,7 @@ async function touch(url) {
     })`);
     await robot.press('#save');
     await robot.arrive('board', 5);
-    const saved = await page.run('lastSeen.board.today.entries.at(-1)');
+    const saved = await page.run('lastToKnow.board.today.entries.at(-1)');
     await robot.press('#next');
     const left = await robot.leftovers();
     return [
@@ -259,16 +259,16 @@ async function people(url) {
     await robot.arrive('result');
     await robot.spell('AB');
     const atResult = await robot.leftovers();
-    const unsaved = await page.run('lastSeen.board.today.entries.length');
+    const unsaved = await page.run('lastToKnow.board.today.entries.length');
     await robot.start();
     for (let round = 0; round < 6; round++) await robot.call(round);
     await robot.arrive('result');
-    const fresh = await page.run(`lastSeen.kiosk.name === '' && [...document.querySelectorAll('#name > span')].every((slot) => !slot.textContent)`);
-    await page.until('lastSeen.kiosk.shown > 0.5');
+    const fresh = await page.run(`lastToKnow.kiosk.name === '' && [...document.querySelectorAll('#name > span')].every((slot) => !slot.textContent)`);
+    await page.until('lastToKnow.kiosk.shown > 0.5');
     await page.run(`document.getElementById('skip').click(); new Promise((done) => setTimeout(done, 40))`);
     await robot.press('#play');
     await sleep(60);
-    const bounced = await page.run(`lastSeen.kiosk.screen === 'attract'`);
+    const bounced = await page.run(`lastToKnow.kiosk.screen === 'attract'`);
 
     await page.key('F2');
     await page.until(`document.getElementById('staff').open`, 5);
@@ -276,14 +276,14 @@ async function people(url) {
     await picture(page, 'staff');
     await robot.press('#staff-list button');
     await robot.press('#staff-list button');
-    const once = await page.run('lastSeen.board.today.entries.length');
+    const once = await page.run('lastToKnow.board.today.entries.length');
     await sleep(600);
     await robot.press('#staff-list button');
-    const twice = await page.run('lastSeen.board.today.entries.length');
+    const twice = await page.run('lastToKnow.board.today.entries.length');
     await robot.press('#new-day');
     await sleep(600);
     await robot.press('#new-day');
-    const cleared = await page.run('lastSeen.board.today.entries.length === 0');
+    const cleared = await page.run('lastToKnow.board.today.entries.length === 0');
     return [
       check('Walking off in the middle of a play warns, then resets', midPlay.length === 0, midPlay.join(', ')),
       check('Walking off with a name half typed resets and saves nothing', atResult.length === 0 && unsaved === 5, atResult.join(', ')),
@@ -316,7 +316,7 @@ async function busy(url) {
       const frame = (part.closest('.sign, #side') ?? document.body).getBoundingClientRect();
       return box.width && (box.top < frame.top || box.bottom > frame.bottom || box.left < frame.left || box.right > frame.right);
     }).length`);
-    await page.until('lastSeen.crowd');
+    await page.until('lastToKnow.crowd');
     await sleep(300);
     await picture(page, 'busy-attract');
     const attract = await spills(page, '#today .board li, #today h2');
@@ -336,13 +336,13 @@ async function busy(url) {
     const mine = await page.run(`document.querySelector('#board-list .mine')?.textContent ?? ''`);
     await picture(page, 'busy-board');
     await low('TWO');
-    const kept = await page.run(`lastSeen.board.today.entries.slice(-2).map(({ name }) => name).join()`);
+    const kept = await page.run(`lastToKnow.board.today.entries.slice(-2).map(({ name }) => name).join()`);
     const other = await chrome.open(`${url}?test&speed=2`, { before: many });
     await new Robot(other).start();
-    await other.until('lastSeen.crowd', 5).catch(() => {});
-    const follows = await other.run('lastSeen.crowd');
+    await other.until('lastToKnow.crowd', 5).catch(() => {});
+    const follows = await other.run('lastToKnow.crowd');
     await sleep(2700);
-    const left = await page.run('!lastSeen.crowd');
+    const left = await page.run('!lastToKnow.crowd');
     return [
       check('With 30 scores on each board, nothing spills out of either screen', attract + side + board === 0, `${attract}, ${side} and ${board} parts outside`),
       check('Someone far down the board still sees their own score', mine.includes('ONE'), mine),
@@ -356,7 +356,7 @@ async function busy(url) {
 
 /** The published files, with the server switched off after the first visit. */
 async function offline() {
-  const target = join(mkdtempSync(join(tmpdir(), 'last-seen-pages-')), 'dist');
+  const target = join(mkdtempSync(join(tmpdir(), 'last-to-know-pages-')), 'dist');
   const { version } = buildPages(target);
   const server = await serve(0, target);
   // Not "localhost": the game keeps no offline copy there, so that changes show up while working on it.
@@ -372,7 +372,7 @@ async function offline() {
     await page.go(`${url}?test&speed=4`);
     const crowd = await chrome.open(`${url}crowd.html?test`);
     const robot = new Robot(page);
-    await page.until('lastSeen.crowd', 10);
+    await page.until('lastToKnow.crowd', 10);
     await robot.start();
     for (let round = 0; round < 6; round++) await robot.call(round);
     await robot.arrive('result');
@@ -381,9 +381,9 @@ async function offline() {
     await robot.arrive('board', 5);
     await crowd.until(`crowdState?.screen === 'board'`, 5);
     await page.go(`${url}?test`);
-    const kept = await page.run(`lastSeen.board.today.entries.some(({ name }) => name === 'OFF')`);
+    const kept = await page.run(`lastToKnow.board.today.entries.some(({ name }) => name === 'OFF')`);
     return [
-      check('The published files keep one offline copy', caches.length === 1 && caches[0] === `last-seen-${version}`, caches.join(', ')),
+      check('The published files keep one offline copy', caches.length === 1 && caches[0] === `last-to-know-${version}`, caches.join(', ')),
       check('With the server off, the game loads, plays to the end and saves', gone && kept === true),
       check('With the server off, the crowd window opens and follows', true),
     ];

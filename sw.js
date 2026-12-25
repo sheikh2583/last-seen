@@ -3,7 +3,7 @@
  * tools/build-pages.js replaces the version with a hash of the files; test/offline.test.js checks the list.
  */
 const VERSION = 'source';
-const CACHE = `last-seen-${VERSION}`;
+const CACHE = `last-to-know-${VERSION}`;
 const FILES = [
   './',
   'index.html',
@@ -44,7 +44,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const old = (/** @type {string} */ name) => name.startsWith('last-seen-') && name !== CACHE;
+  const old = (/** @type {string} */ name) => name.startsWith('last-to-know-') && name !== CACHE;
   event.waitUntil(caches.keys()
     .then((names) => Promise.all(names.filter(old).map((name) => caches.delete(name))))
     .then(() => self.clients.claim()));

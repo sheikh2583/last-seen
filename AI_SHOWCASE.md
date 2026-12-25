@@ -1,8 +1,8 @@
-# How AI and WebStorm built Last Seen
+# How AI and WebStorm built Last to Know
 
 **An AI that writes code quickly also believes it quickly. So we gave every claim something to argue with.**
 
-Last Seen was designed, written, tested and documented by Claude Code, with WebStorm 2026.3 open on the project and connected through the IDE's built-in MCP server. A person chose the event, set the limits and handed over the brief. What came out:
+Last to Know was designed, written, tested and documented by Claude Code, with WebStorm 2026.3 open on the project and connected through the IDE's built-in MCP server. A person chose the event, set the limits, handed over the brief and picked the name. What came out:
 
 - a finished game with two live screens, no dependencies and no build step
 - 58 unit tests, 31 checks on the finished game in a real browser, and 600 plays back to back without a fault
@@ -15,7 +15,7 @@ Four kinds of claim, four things that argued back:
 |---|---|---|
 | "These rules are a real choice" | Simulated players hunting for a lazy way to win | Two ways to win without paying attention |
 | "This code says what it means" | WebStorm's inspections, call hierarchy and refactoring | 45 lost types, and a game that could not start while every test was green |
-| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 109 messages and hundreds of frames |
+| "The crowd never sees the answer early" | A robot reading the finished game's pixels and messages | No trace of a runner before the lock, in 108 messages and hundreds of frames |
 | "It is ready" | A second AI with fresh eyes, told to break it | 13 faults, one of them on the very screen size the game is made for |
 
 ## 1. Simulated players found the real game

@@ -1,4 +1,4 @@
-# Last Seen
+# Last to Know
 
 **You see where they were. You have to know where they are.**
 
@@ -8,7 +8,7 @@ A one-minute booth game about map awareness. Runners cross a court seen from abo
 
 One tap to start, one tap a round, three letters for the board, and the machine is ready for the next person by itself. No Wi-Fi, no accounts, nothing to install.
 
-**[Play it](https://sheikh2583.github.io/last-seen/)** · **[Open the crowd screen](https://sheikh2583.github.io/last-seen/crowd.html)** in a second window of the same browser · [How AI and WebStorm built it](AI_SHOWCASE.md)
+**[Play it](https://sheikh2583.github.io/last-to-know/)** · **[Open the crowd screen](https://sheikh2583.github.io/last-to-know/crowd.html)** in a second window of the same browser · [How AI and WebStorm built it](AI_SHOWCASE.md)
 
 ![The player's screen, seen from above: a runner on a painted court](docs/screenshots/reveal-three.png)
 
@@ -69,7 +69,7 @@ Every number here comes from a file in [`results/`](results), next to the comman
 | Question | Command | Answer |
 |---|---|---|
 | Do the rules work? | `npm test` | 58 of 58 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
-| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 109 messages and hundreds of frames before the lock and found nothing; the crowd was then told within 43 ms. 31 of 31 checks pass on the finished game, offline play and touch included. |
+| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 108 messages and hundreds of frames before the lock and found nothing; the crowd was then told within 46 ms. 31 of 31 checks pass on the finished game, offline play and touch included. |
 | Does it survive a day at a booth? | `npm run soak` | 600 plays back to back, sped up, with 0 faults: every one left a clean machine for the next person. Half an hour at booth speed: 0 faults, and 3 slow frames in 180,310. The middle frame took 10 ms and memory settled at 1.8 MB. |
 | Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 10% more than the best fixed delay, 11% more than always waiting and 59% more than calling at once. |
 | Do some people get an easier layout? | `npm run fairness` | Over 5,000 generated layouts, where the runners go moves the average simulated player's score by 1.2%. When the glimpse comes matters more: 8.6% with both. That part is the gamble. |

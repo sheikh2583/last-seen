@@ -55,5 +55,5 @@ export function serve(port, root = fileURLToPath(new URL('../', import.meta.url)
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const { url } = await serve(Number(process.argv[2]) || 4173);
-  console.log(`Last Seen is at ${url}\nCrowd screen:   ${url}crowd.html`);
+  console.log(`Last to Know is at ${url}\nCrowd screen:   ${url}crowd.html`);
 }

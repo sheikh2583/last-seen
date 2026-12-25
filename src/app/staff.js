@@ -85,7 +85,7 @@ function saveCsv() {
   if (!staff) return;
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([toCsv(staff.storage.board)], { type: 'text/csv' }));
-  link.download = `last-seen-scores-${today()}.csv`;
+  link.download = `last-to-know-scores-${today()}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
@@ -105,7 +105,7 @@ function saveSettings(change) {
 const showIdle = () => { byId('idle-value').textContent = `${idle.value} seconds`; };
 
 byId('open-crowd').addEventListener('click', () => {
-  window.open(`crowd.html${location.search}`, 'last-seen-crowd', 'popup,width=1280,height=720');
+  window.open(`crowd.html${location.search}`, 'last-to-know-crowd', 'popup,width=1280,height=720');
 });
 byId('full-screen').addEventListener('click', () => {
   if (document.fullscreenElement) void document.exitFullscreen();
