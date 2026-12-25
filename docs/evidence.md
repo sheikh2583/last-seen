@@ -1,0 +1,32 @@
+# What the evidence shows, and what it does not
+
+Every number in the README and the entry text comes from a file in [`results/`](../results), next to the command that made it. These are the terms on which to read them.
+
+## Simulated players
+
+The policy and fairness tests use simulated players. Each has an error in reading speed, an error that grows while the runner is hidden, and a delay before the tap. The sizes of those errors are assumptions in [`sim/player.js`](../sim/player.js), not measurements of people. They can show that a rule is broken for any reasonable player. They cannot show that a game is fun.
+
+- **Policy:** eight rules, three skill levels, 20,000 plays each. Judging each call beat every simple rule by more than three standard errors. The margin is widest for sharp players (12% over the best fixed delay) and narrowest for beginners (3%).
+- **Fairness:** 5,000 layouts, 200 plays each. The generated paths alone move a player's average score by 0.7% to 1.3%. When the glimpse comes is left to chance on purpose, and with it the spread is 7.2% to 10.4%.
+
+The game has not been tested with a real queue yet. Speeds and distances are tuned on these simulated players.
+
+## The robot
+
+The browser check and the soak drive the finished game in Chrome with real mouse, touch and key events. The robot reads the answer out of a test window that exists only with `?test` in the address, so its scores say nothing about how well people play.
+
+Early soaks ran the game at twenty times normal speed and reported faults: 5 in the first 600 plays, 12 in the next. They came from the robot. At that speed a round can be called for about a fifth of a second, a busy computer missed several in a row, and the game did what it should when nobody touches it: it went back to the start. A repeat with a recorder in place showed exactly that, 37.8 seconds of game time after the last touch, against a limit of 38. In a few others the robot was still hammering the glass when the name keys appeared, typed a letter, and then blamed the last player for it. The soak now runs at eight times normal speed and waits in game time. The robot also keeps its own watch: a reset is only put down to a slow computer if the robot really had been silent that long, and the report counts those separately. To check that rule, the game was broken in a copy so that calls no longer counted as touches. The soak reported 6 faults in 8 plays, as it should. The runs in `results/` were made this way.
+
+## The crowd screen
+
+The claim that the crowd cannot see the answer early is checked three ways: a unit test on what `viewFor` returns, a test that the crowd window's code cannot import anything that knows more, and the robot reading both the messages and the pixels of the finished game. To check the last of these, an old bug was put back on purpose. With it, a glimpse bared 88% of the court and the check failed. Without it, 2%.
+
+## Known and left
+
+- On the name screen, a palm resting on the glass can stop the letter keys from answering until it is lifted. During a round it cannot.
+- Sound has not been checked on an iPad.
+- On a phone the game runs, but the name keys are small.
+
+## What we do not say
+
+The game practises one habit: glance at the map, remember it, work out where someone has got to. We have not measured whether it makes anyone better at another game, so we do not say it does.
