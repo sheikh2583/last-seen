@@ -4,7 +4,7 @@ Text for each field. Numbers match the files in `results/`.
 
 **Project name:** Last to Know
 
-**Elevator pitch (under 200 characters):** You see where they were. You have to know where they are. A one-minute booth game about map awareness, where the queue learns the answer before the player does.
+**Elevator pitch (under 200 characters):** The queue knows the answer before the player does, and gets to call a square first. A one-minute booth game: a runner vanishes under cloud, and you tap where it is now.
 
 **Category:** Event Mini Game
 
@@ -14,7 +14,7 @@ Text for each field. Numbers match the files in `results/`.
 
 **Built with:** javascript, html5, css3, canvas, web-audio, broadcastchannel, service-worker, node.js, webstorm, claude-code
 
-**Pictures, in this order** (all in `docs/screenshots`): `crowd-knows.png`, `locked.png`, `reveal-three.png`, `cover.png`, `result.png`, `crowd-board.png`, `attract.png`
+**Pictures, in this order** (all in `docs/screenshots`): `crowd-knows.png`, `locked.png`, `crowd-cover.png`, `reveal-three.png`, `phone-reveal.png`, `result.png`, `crowd-board.png`, `attract.png`
 
 ## Inspiration
 
@@ -24,11 +24,11 @@ We also wanted it to use the habit competitive players rely on all match: glance
 
 ## What it does
 
-Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. **Tap where they are now.**
+**The queue knows before the player does.** You tap where a hidden runner is; everyone behind you has already seen whether you are right.
 
-A multiplier climbs while you wait, so a late call is worth more if it is still close. From round 3 the clouds part once, at a moment you cannot predict, and looking sends your multiplier back to 1×. Call now, or hold your nerve? Six rounds, about a minute, one tap each.
+Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. **Tap where they are now.** A multiplier climbs while you wait, so a late call is worth more if it is still close. From round 3 the clouds part once, at a moment you cannot predict, and looking sends your multiplier back to 1×. Call now, or hold your nerve? Six rounds, about a minute, one tap each.
 
-**The queue plays too.** Its screen is stuck under the same clouds, so people point and argue. The moment the call is locked, the crowd sees how close it was. The player finds out a second and a half later. Those are the best seconds in the game: everybody knows except you.
+**The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares, and it says "Shout a square". The moment the player's call is locked, the crowd's screen clears: "It was in E2". The player finds out a second and a half later. Those are the best seconds in the game: everybody knows except you.
 
 Then a score, three letters, separate boards for mouse and touch, and the next person is up.
 
@@ -37,25 +37,26 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 - One tap to start. No registration, no tutorial, nothing for staff to explain.
 - It resets itself from anywhere, including when someone walks away in the middle.
 - No Wi-Fi after the first visit. The game and the second screen talk inside the computer.
-- Live leaderboard on the second monitor, right next to the game.
+- Live leaderboard on the second monitor, right next to the game, with the score to beat.
+- The same game on a tablet or a phone, upright or on its side, for anyone who wants another go.
 - A staff panel to remove a score, export them all or start a new day.
 
 ## How we know it holds up
 
 - **600 plays back to back, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, at eight times normal speed. After every play the machine was clean for the next person, and memory settled at 1.8 MB.
-- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 46 milliseconds.
+- **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 38 milliseconds.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
-- **58 unit tests and 31 checks on the finished game**, offline play and touch included, all passing. Every result is in the repository with the command that made it.
+- **71 unit tests and 71 checks on the finished game**, all passing: offline play, touch, and whole plays at ten window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
 
 ## How we built it
 
-Plain JavaScript, with no dependencies and no build step. The clouds, the lettering and the sounds are all generated by code. The rules live in a core that never reads a clock or a random number, so whole evenings of play can be simulated in seconds. One function decides what each screen may know, and its answer is the only thing sent to the crowd window. Under cloud, that message does not say where any runner is, so there is nothing to leak.
+Plain JavaScript, with no dependencies and no build step. The clouds, the lettering and the sounds are all generated by code. The rules live in a core that never reads a clock or a random number, so whole evenings of play can be simulated in seconds. One function decides what each screen may know about a round, and nothing else about the round is sent to the crowd window. Under cloud, that message does not say where any runner is, so there is nothing to leak.
 
 Claude Code wrote it with WebStorm 2026.3 open on the project and connected through the IDE's MCP server.
 
 ### What WebStorm did
 
-- **Inspections** after each batch of code. They found a function swallowed by a comment, which stopped the game from starting while every unit test was green, and 45 places where parameter types had silently vanished.
+- **Inspections** after each batch of code. They found a function swallowed by a comment, which stopped the game from starting while every unit test was green, 45 places where parameter types had silently vanished, and 22 errors in the new phone layout that every test had missed. All fixed.
 - **Call hierarchy** confirmed the promise the game rests on: one function feeds both screens, and only the two expected places call it.
 - **Rename refactoring** across files. It refused to guess when a name was ambiguous.
 - **Reformat and optimise imports** led to a shared code style in WebStorm's own settings.
@@ -67,6 +68,8 @@ Every step is in the log: https://github.com/sheikh2583/last-to-know/blob/main/d
 ## Challenges we ran into
 
 Making the choice real. In our first rules a glimpse was free, and simulated players showed that always waiting did as well as judging each call. Giving the glimpse a price turned a nice effect into the best decision in the game.
+
+And the phone. The court is wide and a phone is tall, so on an upright phone the court turns a quarter while the words stay level, and turning the phone in the middle of a round does not disturb it.
 
 ## Accomplishments that we're proud of
 

@@ -6,8 +6,8 @@ Every number in the README and the entry text comes from a file in [`results/`](
 
 The policy and fairness tests use simulated players. Each has an error in reading speed, an error that grows while the runner is hidden, and a delay before the tap. The sizes of those errors are assumptions in [`sim/player.js`](../sim/player.js), not measurements of people. They can show that a rule is broken for any reasonable player. They cannot show that a game is fun.
 
-- **Policy:** eight rules, three skill levels, 20,000 plays each. Judging each call beat every simple rule by more than three standard errors. The margin is widest for sharp players (12% over the best fixed delay) and narrowest for beginners (3%).
-- **Fairness:** 5,000 layouts, 200 plays each. The generated paths alone move a player's average score by 0.7% to 1.3%. When the glimpse comes is left to chance on purpose, and with it the spread is 7.2% to 10.4%.
+- **Policy:** eight rules, three skill levels, 20,000 plays each. Judging each call beat every simple rule by more than three standard errors. The margin is widest for sharp players (10% over the best fixed delay) and narrowest for beginners (2%).
+- **Fairness:** 5,000 layouts, 200 plays each. The generated paths alone move a player's average score by 0.7% to 1.3%. When the glimpse comes is left to chance on purpose, and with it the spread is 7.0% to 10.4%.
 
 The game has not been tested with a real queue yet. Speeds and distances are tuned on these simulated players.
 
@@ -21,11 +21,13 @@ Early soaks ran the game at twenty times normal speed and reported faults: 5 in 
 
 The claim that the crowd cannot see the answer early is checked three ways: a unit test on what `viewFor` returns, a test that the crowd window's code cannot import anything that knows more, and the robot reading both the messages and the pixels of the finished game. To check the last of these, an old bug was put back on purpose. With it, a glimpse bared 88% of the court and the check failed. Without it, 2%.
 
+The square the crowd is told ("It was in E2") is worked out in the crowd window from the revealed position. Nothing about it is sent before the lock.
+
 ## Known and left
 
 - On the name screen, a palm resting on the glass can stop the letter keys from answering until it is lifted. During a round it cannot.
 - Sound has not been checked on an iPad.
-- On a phone the game runs, but the name keys are small.
+- Phones were checked as window sizes in Chrome on a computer, with touch events, not on real phones. That includes the notch: the layout leaves room for one, but no real one has been tried.
 
 ## What we do not say
 

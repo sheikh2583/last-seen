@@ -1,6 +1,6 @@
 # Last to Know: design
 
-A one-minute booth game about map awareness. You see where they were. You have to know where they are.
+A one-minute booth game about map awareness. The queue knows the answer before the player does, and gets to call a square first. The player taps where a hidden runner is.
 
 Entry for Cloud9 x JetBrains: Sky's The Limit 2026, Category 3 (Event Mini Game).
 
@@ -18,14 +18,14 @@ Runners cross an arena seen from above. Clouds roll in and hide them, but they k
 
 - A multiplier climbs on screen while the clouds are down. Wait longer and the call is worth more, but only if it is still close.
 - From round 3, a gap in the clouds shows the runner for an instant at a time nobody can predict. Call now, or hold out for a glimpse?
-- The queue plays along. The crowd screen stays clouded until the call is locked, then clears about 1.5 seconds before the player's screen. The crowd knows first, and has nothing to shout beforehand.
+- The queue plays along. The crowd screen stays clouded until the call is locked, then clears about 1.5 seconds before the player's screen. Until then it knows no more than the player, so all it can shout is a guess: one of 18 lettered squares.
 - The reveal is the showpiece: the true path replays, a line shows the gap, and the call gets a one-word grade and a sound.
 
 It practises one thing competitive players do all match: glance at the map, remember it, and predict where someone has gone. We say "practises". We do not claim it makes anyone better at another game.
 
 ## What is different
 
-Predicting a hidden moving target is a known and well-tested idea: MIT's Darkball uses it, and it is a standard lab task. What this game adds is the combination: a wait-or-call bet, a glimpse that costs you, and a crowd that learns the answer before the player does. We have not found those three together elsewhere.
+Predicting a hidden moving target is a known and well-tested idea: MIT's Darkball uses it, and it is a standard lab task. Other entries to this event hide moving runners too, and at least one gives spectators a view of their own. We do not claim either idea. What we built this game around is one arrangement: the crowd is kept in the dark with the player, has its own call to make, and is then told the answer before the player is. The rest of the design serves that moment. The bet (wait for more points, or call) decides when it comes, and a glimpse that costs you makes it uncertain.
 
 ## What it has to do well
 
@@ -38,7 +38,7 @@ Predicting a hidden moving target is a known and well-tested idea: MIT's Darkbal
 
 - One tap per round, by mouse or touch. No tutorial; round 1 teaches it with one slow runner in a straight line.
 - Six rounds, about a minute and a name, never more than three minutes.
-- Difficulty rises by changing one thing at a time: speed, a glimpse, a turn at a tower, a second runner, a third runner. The last round scores double.
+- Difficulty rises step by step, each round adding to the one before: speed, a glimpse, a turn at a tower, a second runner, a third runner. The last round scores double.
 - With more than one runner, the game names the one to call by colour and shape, after the clouds close.
 - Turns follow visible rules (runners follow painted lanes and turn at towers), so nobody is caught out by something they could not have seen coming. When a glimpse comes is luck, on purpose.
 - No call before the clouds clear scores zero.
@@ -76,7 +76,7 @@ The first idea, closeness x time held, was dropped: in simulation, waiting to th
 ## Constraints
 
 - Works with no network after the first load. Scores are stored on the machine. The two windows talk to each other locally.
-- Works with a mouse and with a touchscreen, and is playable with sound off.
+- Works with a mouse and with a touchscreen, on computers, tablets and phones, and is playable with sound off.
 - Colour is never the only cue. Reduced motion is respected.
 - Original names, art and sound only. No Riot, Cloud9 or JetBrains logos or assets.
 
@@ -111,6 +111,15 @@ Simulated players are assumptions, not people. They are good for finding rules t
 | Glimpse times | Any time | One from each quarter of the window, in shuffled order | Players who drew four early glimpses had a different game from players who drew four late ones. |
 | Order of difficulty | Turn before glimpse | Glimpse in round 3, turn in round 4 | The rules said both "from round 3 there is a glimpse" and "speed, a turn, a glimpse". This order keeps the first and still changes one thing a round. |
 | Turns "at walls" | Walls | Towers that stand above the clouds | The player keeps one landmark to steer by, and can see beforehand where a runner will turn. |
+| Crowd's own call | Point and argue | 18 squares, A to F by 1 to 3. "Shout a square", then "It was in E2" | A review pointed out that the crowd had nothing of its own to do before the reveal. The squares cost the player nothing and give nothing away. |
+| Dead on | Same points as close | 50 more, before doubling | Within 1 m now stands out. Simulated again: judging each call still wins, by 2% for beginners, 9% for the average player and 10% for sharp ones over the best fixed delay (3%, 10% and 12% before). |
+| Deadline | Hidden | A thin bar on both screens; it changes colour and ticks in the last second | People should lose to the clouds, not to a clock they could not see. |
+| Tapping too early, or off the court | Ignored | "Wait for the clouds"; taps off the court still do nothing | A tap without an answer looks like a broken screen. |
+| A score to chase | Only on the boards | "ADA 984: 247 to go" on both screens | Gives the crowd something to follow from the first round. |
+| Runs of good calls | Not shown | "2 in a row", for show only | It rewards a good spell without changing the scoring that was simulated. |
+| Last round | Like the others | Opens with its own card, and the final score counts up | A minute-long game needs an ending people notice from the back of the queue. |
+| Phones | Landscape, tablet or larger | Any shape. Upright, the court turns a quarter and the words stay level; on its side, bigger keys. Turning the phone does not disturb the round | Asked for by the owner on 25 December. Distances are the same on every shape, so the scores compare. |
+| Slow devices | Not covered | If frames stay slow for a second, the court is drawn with fewer pixels | A phone has a sharper screen and less to draw it with. |
 | Mixed mouse and touch | Not covered | One mouse call puts the play on the mouse board | Otherwise finishing with a finger would be a way onto the easier board. |
 
 The policy test also set a bar for itself: judging must beat every simple rule by more than three standard errors. The fairness test holds the generated paths to 8%. With glimpse times left free as well, the spread between layouts is wider, up to about 10% for a simulated beginner. That part is the bet: the clouds part just before you were going to call. `results/fairness.md` reports both.
