@@ -27,7 +27,7 @@ export const SKILLS = {
 };
 
 /** Watching more runners at once makes every memory of them this much worse. */
-const SPLIT = [1, 1, 1.25, 1.5];
+export const SPLIT = [1, 1, 1.25, 1.5];
 
 /** @typedef {import('../src/core/layout.js').Round} Round */
 
@@ -53,7 +53,7 @@ const SPLIT = [1, 1, 1.25, 1.5];
  * @param {number} split
  * @param {boolean} glimpsed
  */
-function doubtAfter(skill, speed, since, split, glimpsed) {
+export function doubtAfter(skill, speed, since, split, glimpsed) {
   const pace = speed * since * skill.speed * split * (glimpsed ? 0.6 : 1);
   const side = speed * since * skill.angle * split;
   return Math.hypot(skill.place * split, pace, side, skill.drift * Math.sqrt(since), skill.hand);

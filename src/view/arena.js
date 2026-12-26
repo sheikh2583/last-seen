@@ -23,6 +23,9 @@ export const SHARPNESS = [1, 0.75, 0.55];
 /** Beats of the reveal, in seconds since the screen learned the answer. */
 export const REVEAL = Object.freeze({ clear: 0.45, runFrom: 0.35, runTo: 1.15, line: 1.45, verdict: 1.5 });
 
+/** The same for two calls: the runner goes to where it was at the first call, waits a beat, and goes on to the second. */
+export const DUEL_REVEAL = Object.freeze({ first: [0.35, 1.05], second: [1.4, 2.1], line: 0.3, verdict: 2.4 });
+
 const RUNNER_SIZE = 31;
 
 /** @param {number} t */
@@ -138,15 +141,17 @@ export class Arena {
     place(context, court, this.density);
 
     const cover = coverOf(view);
+    const reveal = view.reveal ?? view.duel?.reveal ?? null;
+    const answers = view.duel ? (view.duel.reveal?.calls ?? []).map(({ truth }) => truth) : view.reveal ? [view.reveal.truth] : [];
     if (cover < 1 || view.gap) {
       context.setTransform(1, 0, 0, 1, 0, 0);
       if (this.ground) context.drawImage(this.ground, 0, 0);
       place(context, court, this.density);
       const fade = view.phase === 'intro' ? ease(view.clock / 0.3) : 1;
       this.drawLanes(view, fade);
-      if (this.grid && cover === 0) this.drawGrid(view.reveal);
+      if (this.grid && cover === 0) this.drawGrid(answers);
       for (const tower of view.towers) this.drawTowerShadow(tower, 1);
-      if (view.reveal) this.drawTrails(view.reveal);
+      if (reveal) this.drawTrails(reveal, view.duel?.reveal ? duelAlong(view.duel.reveal) : null);
       for (const runner of view.runners) {
         const along = runner.speed * (view.clock - runner.since);
         const hop = runner.speed ? Math.abs(Math.sin(now * 9)) * 5 : 0;
@@ -156,7 +161,7 @@ export class Arena {
     }
 
     if (cover > 0) this.drawClouds(cover, view, now);
-    if (this.grid && cover > 0) this.drawGrid(view.reveal);
+    if (this.grid && cover > 0) this.drawGrid(answers);
     for (const tower of view.towers) {
       if (cover > 0.5) this.drawTowerShadow(tower, 0.45);
       this.drawTower(tower);
@@ -169,6 +174,7 @@ export class Arena {
       const { grade, truth, target, clock } = view.reveal;
       if (grade.id === 'dead-on') this.drawBurst(truth, target, clock - REVEAL.line);
     }
+    if (view.duel?.reveal) this.drawCalls(view.duel.reveal);
   }
 
   /** Runs what follows the right way up, whichever way the court is turned. */
@@ -231,8 +237,9 @@ export class Arena {
    * @param {import('../core/view.js').View} view
    * @param {number} alpha
    */
-  drawLanes({ lanes, runners, reveal, target }, alpha) {
+  drawLanes({ lanes, runners, reveal: solo, duel, target }, alpha) {
     const { context } = this;
+    const reveal = solo ?? duel?.reveal;
     context.save();
     context.beginPath();
     context.rect(COURT.left, COURT.top, COURT.right - COURT.left, COURT.bottom - COURT.top);
@@ -379,17 +386,17 @@ export class Arena {
   }
 
   /**
-   * The squares the crowd shouts, and the right one once the crowd may know it.
-   * @param {import('../core/view.js').RevealView | null} reveal
+   * The squares the crowd shouts, and the right ones once the crowd may know them.
+   * @param {readonly Point[]} answers
    */
-  drawGrid(reveal) {
+  drawGrid(answers) {
     const { context } = this;
-    const answer = reveal && squareAt(reveal.truth).name;
+    const named = answers.map((truth) => squareAt(truth).name);
     context.save();
     context.lineWidth = 4;
     context.strokeStyle = COLOURS.ink;
     for (const { name, x, y, width, height } of SQUARES) {
-      const right = name === answer;
+      const right = named.includes(name);
       if (right) {
         context.globalAlpha = 0.55;
         context.fillStyle = COLOURS.tower;
@@ -397,7 +404,7 @@ export class Arena {
       }
       context.globalAlpha = 0.28;
       context.strokeRect(x, y, width, height);
-      context.globalAlpha = right ? 1 : reveal ? 0.3 : 0.62;
+      context.globalAlpha = right ? 1 : named.length ? 0.3 : 0.62;
       drawLettering(context, name, x + 56, y + 50, 46, { colour: COLOURS.ink });
     }
     context.restore();
@@ -474,10 +481,14 @@ export class Arena {
     context.restore();
   }
 
-  /** Where everybody went while they were hidden. @param {import('../core/view.js').RevealView} reveal */
-  drawTrails(reveal) {
+  /**
+   * Where everybody went while they were hidden.
+   * @param {Pick<import('../core/view.js').RevealView, 'clock' | 'target' | 'runners'>} reveal
+   * @param {number | null} [share] of the trail to draw, if it is not to follow the clock of a single call
+   */
+  drawTrails(reveal, share = null) {
     const { context } = this;
-    const along = ease((reveal.clock - REVEAL.runFrom) / (REVEAL.runTo - REVEAL.runFrom));
+    const along = share ?? ease((reveal.clock - REVEAL.runFrom) / (REVEAL.runTo - REVEAL.runFrom));
     for (const runner of [...reveal.runners].sort((a) => (a.kind === reveal.target ? 1 : -1))) {
       const named = runner.kind === reveal.target;
       const length = pathLength(runner.trail) * along;
@@ -492,6 +503,98 @@ export class Arena {
       }
       context.restore();
     }
+  }
+
+  /** Two calls on one runner: each player's pin, and a line to where the runner was when they called. @param {import('../core/view.js').DuelReveal} reveal */
+  drawCalls(reveal) {
+    const { context } = this;
+    const { clock, calls } = reveal;
+    const along = duelAlong(reveal);
+    const shown = ease((clock - 0.1) / 0.25);
+    const times = [DUEL_REVEAL.first, DUEL_REVEAL.second];
+
+    context.save();
+    context.globalAlpha = shown;
+    context.lineWidth = 5;
+    context.strokeStyle = COLOURS.ink;
+    context.fillStyle = 'rgba(255, 250, 244, 0.5)';
+    for (const { call } of calls) {
+      if (!call) continue;
+      // Inside the ring every call earns the same: all the points.
+      context.beginPath();
+      context.arc(call.x, call.y, SCORING.full, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+    }
+    context.restore();
+
+    for (const runner of [...reveal.runners].sort((a) => (a.kind === reveal.target ? 1 : -1))) {
+      const named = runner.kind === reveal.target;
+      context.save();
+      context.globalAlpha = shown * (named ? 1 : 0.6);
+      // It stays behind, faintly, where it was at the first call.
+      if (named && clock > times[1][0]) {
+        context.globalAlpha = 0.55;
+        this.drawRunner(calls[0].truth, runner.kind, 0.85);
+        context.globalAlpha = 1;
+      }
+      this.drawRunner(pointAt(runner.trail, pathLength(runner.trail) * along), runner.kind, named ? 1 : 0.8);
+      context.restore();
+    }
+
+    calls.forEach(({ call, truth }, i) => {
+      const drawn = ease((clock - times[i][1]) / DUEL_REVEAL.line);
+      if (!call || drawn <= 0) return;
+      context.save();
+      context.lineCap = 'round';
+      for (const [colour, width] of [[COLOURS.paint, 18], [COLOURS.ink, 8]]) {
+        context.strokeStyle = String(colour);
+        context.lineWidth = Number(width);
+        context.beginPath();
+        context.moveTo(call.x, call.y);
+        context.lineTo(call.x + (truth.x - call.x) * drawn, call.y + (truth.y - call.y) * drawn);
+        context.stroke();
+      }
+      context.restore();
+    });
+    for (const { call, seat } of calls) if (call) this.drawPin(call, seat, spring((clock - 0.1) / 0.3));
+    calls.forEach(({ grade, truth }, i) => {
+      if (grade.id === 'dead-on') this.drawBurst(truth, reveal.target, clock - times[i][1] - DUEL_REVEAL.line);
+    });
+  }
+
+  /**
+   * A player's pin, its point on the place they called.
+   * @param {Point} at
+   * @param {0 | 1} seat
+   * @param {number} size
+   */
+  drawPin(at, seat, size) {
+    if (size <= 0) return;
+    const { context } = this;
+    const [ground, ink] = seat ? [COLOURS.paint, COLOURS.ink] : [COLOURS.ink, COLOURS.paint];
+    context.save();
+    context.translate(at.x, at.y);
+    this.upright();
+    context.scale(size, size);
+    context.lineJoin = 'round';
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(-20, -34);
+    context.lineTo(-40, -34);
+    context.lineTo(-40, -122);
+    context.lineTo(40, -122);
+    context.lineTo(40, -34);
+    context.lineTo(20, -34);
+    context.closePath();
+    // Edged in both colours, so that it stands out on the court and on a runner alike.
+    context.lineWidth = 22;
+    context.strokeStyle = seat ? COLOURS.ink : COLOURS.paint;
+    context.stroke();
+    context.fillStyle = ground;
+    context.fill();
+    drawLettering(context, String(seat + 1), 0, -78, 72, { weight: 19, colour: ink });
+    context.restore();
   }
 
   /** The call, the truth and the gap between them. @param {import('../core/view.js').RevealView} reveal */
@@ -559,9 +662,18 @@ export class Arena {
 
 /** How much cloud there is over the field. @param {import('../core/view.js').View} view */
 function coverOf(view) {
-  if (view.reveal) return 1 - ease(view.reveal.clock / REVEAL.clear);
+  const reveal = view.reveal ?? view.duel?.reveal;
+  if (reveal) return 1 - ease(reveal.clock / REVEAL.clear);
   if (view.phase === 'closing') return clamp01(view.clock / view.length);
-  return view.phase === 'cover' || view.phase === 'hold' ? 1 : 0;
+  return view.phase === 'cover' || view.phase === 'hold' || view.phase === 'change' ? 1 : 0;
+}
+
+/** How much of the trail the runner has covered, from its last sighting to the second call. @param {import('../core/view.js').DuelReveal} reveal */
+function duelAlong({ clock, calls }) {
+  const { first, second } = DUEL_REVEAL;
+  const half = calls[0].along / Math.max(1, calls[1].along);
+  const leg = (/** @type {readonly number[]} */ [from, to]) => ease((clock - from) / (to - from));
+  return half * leg(first) + (1 - half) * leg(second);
 }
 
 /**

@@ -60,7 +60,7 @@ ol, ul { list-style: none; padding: 0; }
 }
 
 #arena { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-body:not(.crowd) #stage[data-screen="play"] { cursor: crosshair; }
+body:not(.crowd) #stage:is([data-screen="play"], [data-screen="duel"]) { cursor: crosshair; }
 
 /* Lettering is drawn; the words themselves stay for screen readers. */
 .spoken {
@@ -111,7 +111,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #score { font-size: 100px; line-height: 1; }
 #rival { font-size: 33px; line-height: 1; min-height: 1em; margin-top: -6px; }
 #rival .lettering { flex-wrap: nowrap; }
-#stage[data-screen="attract"] #hud, #stage[data-screen="result"] #hud, #stage[data-screen="board"] #hud { display: none; }
+#stage[data-screen="attract"] #hud, #stage[data-screen="result"] #hud, #stage[data-screen="board"] #hud, #stage[data-screen="winner"] #hud { display: none; }
 /* The round that counts double is told apart by its whole top bar. */
 .double #hud { background: var(--tower); }
 .double #round i.now { background: var(--paint); }
@@ -212,18 +212,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translate(-7px, -5px); } 90% { transform: translate(5px, 4px); } }
 #watch {
   position: absolute;
-  left: 920px;
-  bottom: 78px;
-  width: 460px;
-  padding: 26px 36px 20px;
-  font-size: 58px;
+  left: 936px;
+  bottom: 370px;
+  width: 430px;
+  padding: 22px 32px 16px;
+  font-size: 50px;
   line-height: 1.08;
   text-align: left;
   background: var(--paint);
   box-shadow: calc(18px * var(--sun)) 12px 0 var(--cast);
 }
+#pair {
+  position: absolute;
+  left: 936px;
+  bottom: 78px;
+  width: 430px;
+  height: 243px;
+  padding: 0 40px;
+  font-size: 92px;
+  line-height: 1;
+  text-align: left;
+  background: var(--paint);
+  box-shadow: calc(26px * var(--sun)) 18px 0 var(--cast);
+}
 #watch:hover { background: #fff; }
-#watch-note { position: absolute; left: 920px; bottom: 78px; width: 460px; padding: 18px 24px; font-size: 40px; line-height: 1.1; background: var(--paint); }
+#watch-note { position: absolute; left: 936px; bottom: 370px; width: 430px; padding: 18px 24px; font-size: 40px; line-height: 1.1; background: var(--paint); }
 #today { position: absolute; right: 64px; top: 64px; bottom: 78px; width: 440px; padding: 38px 40px; }
 h2 { font-size: 66px; line-height: 1; }
 #stage h3 { font-size: 40px; line-height: 1; color: var(--tower); margin: 30px 0 12px; }
@@ -270,6 +283,76 @@ h2 { font-size: 66px; line-height: 1; }
 #board .board li { font-size: 72px; }
 #next { padding: 26px 60px 22px; font-size: 84px; background: var(--tower); box-shadow: calc(22px * var(--sun)) 15px 0 var(--cast); }
 
+/* Two players. Each has a number, a side of the screen and a colour; the number is the part to go by. */
+.tag { display: inline-grid; place-items: center; flex: none; width: .86em; height: 1em; font-weight: inherit; background: var(--ink); color: var(--paint); box-shadow: 0 0 0 .06em var(--paint); }
+.tag[data-seat="1"] { background: var(--paint); color: var(--ink); box-shadow: 0 0 0 .06em var(--ink); }
+.tag .lettering { font-size: .74em; translate: 0 .06em; }
+.duel :is(#round, #tally) { display: none; }
+.duel #hud { grid-template-columns: 390px 1fr 390px; padding: 0 40px; }
+#plates { display: contents; }
+.plate { grid-row: 1; display: flex; align-items: center; gap: 24px; height: 124px; padding: 0 20px; }
+.plate .tag { font-size: 92px; }
+.plate > div { display: grid; gap: 6px; white-space: nowrap; }
+.plate .points { font-size: 66px; line-height: 1; }
+.plate .state { font-size: 38px; line-height: 1; }
+.plate :is(.points, .state) .lettering { flex-wrap: nowrap; }
+.plate:first-child { grid-column: 1; justify-self: start; }
+.plate:last-child { grid-column: 3; justify-self: end; flex-direction: row-reverse; }
+.plate:last-child > div { justify-items: end; }
+.plate.up { background: var(--tower); box-shadow: 0 0 0 8px var(--ink); }
+.duel #prompt { grid-row: 1; grid-column: 2; font-size: 58px; gap: 20px; }
+.duel #prompt .badge { font-size: 82px; }
+.duel #prompt .tag { font-size: 84px; }
+
+/* Whose turn is coming, across the court. */
+#turn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  translate: 0 -34%;
+  padding: 44px 40px 38px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px 50px;
+  font-size: 130px;
+  line-height: 1;
+  color: var(--paint);
+  background: var(--ink);
+  box-shadow: 0 18px 0 var(--cast);
+  pointer-events: none;
+  animation: arrive .22s cubic-bezier(.2, .9, .3, 1);
+}
+#turn .tag { font-size: 1.35em; }
+#turn .what { color: var(--tower); }
+@keyframes arrive { from { transform: translateX(-100%); } }
+
+/* Both calls, side by side in two lines. */
+#both { position: absolute; display: grid; gap: 14px; pointer-events: none; font-size: 58px; white-space: nowrap; }
+#both .row { display: grid; grid-template-columns: auto 5.9em 3em auto; justify-content: start; align-items: center; gap: 26px; padding: 16px 34px 16px 22px; background: var(--ink); color: var(--paint); box-shadow: calc(14px * var(--sun)) 10px 0 var(--cast); animation: land .28s cubic-bezier(.2, 1.6, .4, 1); }
+#both .row + .row { animation-delay: .1s; animation-fill-mode: backwards; }
+#both .lettering { flex-wrap: nowrap; }
+#both .tag { font-size: 1.45em; }
+#both .grade { font-size: 1.2em; }
+#both .detail { font-size: .76em; }
+#both .best { background: var(--tower); color: var(--ink); }
+#both .best .points { font-size: 1.35em; }
+
+#winner { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 54px; }
+#outcome { display: grid; justify-items: center; gap: 30px; text-align: center; }
+#outcome h2 { display: flex; align-items: center; gap: 44px; font-size: 200px; animation: land .4s cubic-bezier(.2, 1.6, .4, 1); }
+#outcome h2 .tag { font-size: 1.1em; }
+#outcome .margin { font-size: 72px; }
+#outcome .closest { font-size: 52px; }
+#outcome .lettering { justify-content: center; }
+.ends { display: flex; gap: 40px; }
+.end { display: flex; align-items: center; justify-content: center; gap: 36px; min-width: 520px; padding: 26px 40px; font-size: 130px; line-height: 1; background: var(--ink); color: var(--paint); box-shadow: calc(26px * var(--sun)) 18px 0 var(--cast); }
+.end .tag { font-size: 1.1em; }
+.end.best { background: var(--tower); color: var(--ink); }
+#again { padding: 26px 60px 22px; font-size: 84px; background: var(--tower); box-shadow: calc(22px * var(--sun)) 15px 0 var(--cast); }
+
 #staff-corner { position: absolute; left: 0; top: 0; width: 110px; height: 110px; background: transparent; opacity: 0; }
 
 /* Crowd screen */
@@ -293,6 +376,19 @@ h2 { font-size: 66px; line-height: 1; }
 #line { font-size: 86px; line-height: 1.15; display: flex; align-items: center; gap: 28px; }
 #line .badge { font-size: 100px; }
 #subline { font-size: 56px; line-height: 1.2; }
+.crowd #plates { display: flex; gap: 22px; }
+.crowd .plate { height: 190px; padding: 0 24px; }
+.crowd .plate:last-child { flex-direction: row; }
+.crowd .plate:last-child > div { justify-items: start; }
+.crowd .plate.up { background: var(--paint); }
+.crowd .plate .state { font-size: 34px; }
+.crowd .duel #line { font-size: 61px; gap: 20px; }
+.crowd .duel #line .badge { font-size: 72px; }
+.crowd .duel #subline { font-size: 41px; }
+.crowd #turn { font-size: 100px; }
+.crowd #both { font-size: 46px; }
+.crowd #winner { gap: 0; }
+.crowd #outcome h2 { font-size: 160px; }
 
 /* Upright: phones, and tablets held that way. 1080 units across, as many down as the screen has. */
 [data-layout="tall"] { --sun: -1; }
@@ -325,11 +421,13 @@ h2 { font-size: 66px; line-height: 1; }
   gap: 24px;
   padding: calc(var(--in-top) + 50px) 60px calc(var(--in-bottom) + 60px);
 }
-[data-layout="tall"] :is(#attract h1, #pitch, #play, #watch-note, #today) { position: static; }
+[data-layout="tall"] :is(#attract h1, #pitch, #play, #pair, #watch-note, #today) { position: static; }
 [data-layout="tall"] #attract h1 { width: 880px; margin-left: -6px; font-size: 262px; line-height: .98; }
 [data-layout="tall"] #pitch { font-size: 55px; }
 [data-layout="tall"] #pitch .how { font-size: 50px; }
 [data-layout="tall"] #play { align-self: stretch; padding: 44px 0 36px; font-size: 150px; }
+[data-layout="tall"] #pair { align-self: stretch; width: auto; height: auto; padding: 32px 0 26px; font-size: 92px; text-align: center; }
+[data-layout="tall"] #pair .lettering { justify-content: center; }
 [data-layout="tall"] #watch-note { width: auto; padding: 0; font-size: 46px; line-height: 1.15; background: none; }
 [data-layout="tall"] #today { width: auto; padding: 34px 40px 26px; }
 [data-layout="tall"] .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; min-height: 340px; align-content: start; }
@@ -361,6 +459,7 @@ h2 { font-size: 66px; line-height: 1; }
 [data-layout="tall"].squat #pitch { font-size: 50px; }
 [data-layout="tall"].squat #pitch .how { font-size: 44px; }
 [data-layout="tall"].squat #play { padding: 30px 0 22px; font-size: 116px; }
+[data-layout="tall"].squat #pair { padding: 24px 0 18px; font-size: 76px; }
 [data-layout="tall"].squat #today { padding: 26px 40px 20px; }
 [data-layout="tall"].squat .boards { min-height: 0; }
 [data-layout="tall"].squat #entry { padding: 26px 30px; }
@@ -369,6 +468,24 @@ h2 { font-size: 66px; line-height: 1; }
 [data-layout="tall"].squat #keys button { height: 122px; font-size: 72px; }
 [data-layout="tall"].squat #choices button { height: 124px; }
 [data-layout="tall"].squat #board .board li { font-size: 60px; }
+[data-layout="tall"].duel #hud { grid-template-columns: 1fr 1fr; padding: 18px 28px 0; }
+[data-layout="tall"].duel .plate:last-child { grid-column: 2; }
+[data-layout="tall"].duel #prompt { grid-row: 2; grid-column: 1 / -1; font-size: 50px; gap: 18px; }
+[data-layout="tall"].duel #prompt :is(.badge, .tag) { font-size: 78px; }
+[data-layout="tall"] #turn { font-size: 150px; padding: 60px 30px 50px; }
+[data-layout="tall"] #turn .what .lettering { justify-content: center; }
+[data-layout="tall"] #both { font-size: 47px; }
+[data-layout="tall"] #both .row { gap: 18px; padding: 14px 24px 14px 18px; }
+[data-layout="tall"] #winner { gap: 80px; padding: var(--in-top) 40px var(--in-bottom); }
+[data-layout="tall"] #outcome { gap: 40px; }
+[data-layout="tall"] #outcome h2 { font-size: 136px; gap: 30px; }
+[data-layout="tall"] #outcome h2 .lettering { flex-wrap: nowrap; }
+[data-layout="tall"] .ends { flex-direction: column; }
+[data-layout="tall"] .end { min-width: 700px; }
+[data-layout="tall"] #again { padding: 44px 70px 36px; font-size: 110px; }
+[data-layout="tall"].squat #winner { gap: 50px; }
+[data-layout="tall"].squat .ends { flex-direction: row; }
+[data-layout="tall"].squat .end { min-width: 440px; font-size: 100px; }
 [data-layout="tall"] #staff-corner { width: 150px; height: 150px; }
 
 /* A phone on its side: the full width of the screen, and keys a thumb can hit. */
@@ -378,7 +495,8 @@ h2 { font-size: 66px; line-height: 1; }
 [data-layout="low"] #rival { font-size: 36px; }
 [data-layout="low"] #attract h1 { left: calc(var(--in-left) + 66px); }
 [data-layout="low"] :is(#pitch, #play) { left: calc(var(--in-left) + 72px); }
-[data-layout="low"] #watch-note { left: calc(var(--in-left) + 940px); right: calc(var(--in-right) + 540px); width: auto; font-size: 46px; }
+[data-layout="low"] #pair { left: calc(var(--in-left) + 936px); }
+[data-layout="low"] #watch-note { left: calc(var(--in-left) + 936px); right: calc(var(--in-right) + 540px); width: auto; font-size: 46px; }
 [data-layout="low"] #today { right: calc(var(--in-right) + 50px); }
 [data-layout="low"] #result { grid-template-columns: minmax(0, 1fr) 1370px; gap: 30px; padding: 0 calc(var(--in-right) + 40px) 0 calc(var(--in-left) + 60px); }
 [data-layout="low"] #total { font-size: 230px; }
@@ -399,6 +517,12 @@ h2 { font-size: 66px; line-height: 1; }
 [data-layout="low"] #board { grid-template-columns: 900px auto; gap: 80px; }
 [data-layout="low"] #next { padding: 50px 60px 42px; }
 
+[data-layout="low"].duel #hud { grid-template-columns: 420px 1fr 420px; }
+[data-layout="low"] #winner { gap: 34px; }
+[data-layout="low"] #outcome { gap: 22px; }
+[data-layout="low"] #outcome h2 { font-size: 180px; }
+[data-layout="low"] #again { padding: 40px 80px 34px; font-size: 96px; }
+
 /* The crowd screen on something upright: the court, the question, then the boards. */
 .crowd [data-layout="tall"] { --sun: 1; }
 .crowd [data-layout="tall"] #window { width: 1080px; height: 607.5px; }
@@ -413,6 +537,18 @@ h2 { font-size: 66px; line-height: 1; }
 .crowd [data-layout="tall"] [data-grade="dead-on"] #grade { padding: 12px 24px 4px; font-size: 96px; }
 .crowd [data-layout="tall"] #verdict { gap: 8px; }
 .crowd [data-layout="tall"] #finale { font-size: 96px; }
+.crowd [data-layout="tall"].duel #call { grid-template-columns: 1fr; align-content: center; gap: 20px; }
+.crowd [data-layout="tall"] .plate { height: 120px; }
+.crowd [data-layout="tall"].duel #line { font-size: 62px; }
+.crowd [data-layout="tall"].duel #subline { font-size: 42px; }
+.crowd [data-layout="tall"] #turn { font-size: 78px; padding: 30px 20px 24px; }
+.crowd [data-layout="tall"] #both { font-size: 36px; }
+.crowd [data-layout="tall"] #outcome { gap: 16px; }
+.crowd [data-layout="tall"] #outcome h2 { font-size: 110px; }
+.crowd [data-layout="tall"] #outcome .margin { font-size: 48px; }
+.crowd [data-layout="tall"] #outcome .closest { font-size: 38px; }
+.crowd [data-layout="tall"] .ends { flex-direction: row; }
+.crowd [data-layout="tall"] .end { min-width: 380px; font-size: 90px; padding: 18px 30px; }
 .crowd [data-layout="tall"] #fuse { left: 22px; right: 22px; top: 34px; }
 
 /* Staff panel: plain type, because it is for reading and not for show. */
@@ -438,5 +574,5 @@ h2 { font-size: 66px; line-height: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   #stage #play, #stage #grade, #stage #streak, .refused #name, #stage #total .lettering { animation: none; }
-  #stage #finale { animation: none; }
+  #stage #finale, #stage #turn, #stage #both .row, #stage #outcome h2 { animation: none; }
 }

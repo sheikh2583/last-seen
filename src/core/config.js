@@ -51,6 +51,7 @@ export const GLIMPSE_WINDOW = Object.freeze({ earliest: 1, latest: 4.1 });
  * @property {boolean} turn lanes bend at a tower
  * @property {boolean} glimpse the clouds part once
  * @property {number} weight multiplies the points
+ * @property {{earliest: number, latest: number}} [turning] when runners reach their towers, in seconds after the clouds close
  */
 
 /** Each round adds something to the one before. @type {readonly RoundSpec[]} */
@@ -61,6 +62,34 @@ export const ROUNDS = Object.freeze([
   { hint: 'Runners turn at towers', speed: 190, cover: 4.5, runners: 1, turn: true, glimpse: true, weight: 1 },
   { hint: 'Watch both. We ask for one', speed: 180, cover: 4.5, runners: 2, turn: true, glimpse: true, weight: 1 },
   { hint: 'Three runners, double points', speed: 160, cover: 4.5, runners: 3, turn: true, glimpse: true, weight: 2 },
+]);
+
+/**
+ * Two players, one runner. After the first call the runner shows itself for a moment and the second player's time
+ * starts, so both call the same number of seconds after their last look, at the same multiplier.
+ */
+export const DUEL = Object.freeze({
+  intro: 1.7,
+  /** Seconds each player has. */
+  turn: 3,
+  /** Seconds for changing places under cloud, before the runner shows itself. */
+  change: 1.3,
+  reveal: 4.6,
+});
+
+/** Seconds of cloud over a round when both players use all their time. */
+const DUEL_COVER = 2 * DUEL.turn + DUEL.change + TIMING.glimpse;
+
+/**
+ * The rounds come in pairs of a kind, and the players swap who calls first inside each pair. Nothing counts double:
+ * a double round could not be shared out evenly.
+ * @type {readonly RoundSpec[]}
+ */
+export const DUEL_ROUNDS = Object.freeze([
+  { hint: 'Same runner for both players', speed: 145, cover: DUEL_COVER, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'Now player 2 calls first', speed: 145, cover: DUEL_COVER, runners: 1, turn: false, glimpse: false, weight: 1 },
+  { hint: 'Watch both. They turn at towers', speed: 135, cover: DUEL_COVER, runners: 2, turn: true, glimpse: false, weight: 1, turning: { earliest: 0.9, latest: 6 } },
+  { hint: 'The last round decides it', speed: 135, cover: DUEL_COVER, runners: 2, turn: true, glimpse: false, weight: 1, turning: { earliest: 0.9, latest: 6 } },
 ]);
 
 /** Speeds vary this much either way, so the pace has to be read, not remembered. */

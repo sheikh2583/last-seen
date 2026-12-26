@@ -39,7 +39,7 @@ function assertFresh(kiosk) {
   const { session, demo, ...rest } = kiosk;
   assert.deepEqual(rest, {
     hand: 'mouse',
-    screen: 'attract', idle: 0, shown: 0, name: '', refused: false, summary: null, saved: null,
+    screen: 'attract', idle: 0, shown: 0, name: '', refused: false, summary: null, saved: null, duel: null, winner: null,
   });
   assert.ok(demo);
   assert.deepEqual([session.round, session.phase, session.clock, session.results.length], [0, 'intro', 0, 0]);

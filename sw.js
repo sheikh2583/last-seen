@@ -19,6 +19,8 @@ const FILES = [
   'src/app/storage.js',
   'src/core/board.js',
   'src/core/config.js',
+  'src/core/duel-view.js',
+  'src/core/duel.js',
   'src/core/grid.js',
   'src/core/kiosk.js',
   'src/core/layout.js',
@@ -38,6 +40,7 @@ const FILES = [
   'src/view/palette.js',
   'src/view/stage.js',
   'src/view/verdict.js',
+  'src/view/versus.js',
 ];
 
 self.addEventListener('install', (event) => {

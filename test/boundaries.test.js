@@ -20,7 +20,7 @@ test('core code has no clock, no page and no unseeded randomness', () => {
 });
 
 test('nothing that draws, and nothing in the crowd window, can reach a layout or a session', () => {
-  const secret = /from\s+'[^']*\/(?:layout|session|kiosk)\.js'/;
+  const secret = /from\s+'[^']*\/(?:layout|session|kiosk|duel|duel-view)\.js'/;
   for (const file of [...filesIn('view/'), 'app/crowd.js']) {
     assert.doesNotMatch(codeOf(file), secret, `${file} must draw from viewFor() only`);
   }

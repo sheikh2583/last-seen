@@ -14,6 +14,15 @@ const TRUTH = `(async () => {
   return runnerAt(round.runners[round.target], SEEN + session.clock);
 })()`;
 
+/** The same in a game for two. */
+const TRUTH_FOR_TWO = `(async () => {
+  const { runnerAt, SEEN } = await import('./src/core/layout.js');
+  const { screen, duel } = lastToKnow.kiosk;
+  if (screen !== 'duel' || duel.phase !== 'cover') return null;
+  const round = duel.layout.rounds[duel.round];
+  return runnerAt(round.runners[round.target], SEEN + duel.hidden + duel.clock);
+})()`;
+
 /** What must be true of a machine that is ready for the next person. */
 const LEFTOVERS = `(() => {
   const { kiosk } = lastToKnow;
@@ -24,8 +33,9 @@ const LEFTOVERS = `(() => {
     kiosk.refused && 'a refusal is still showing',
     kiosk.summary && 'a result is still held',
     kiosk.saved && 'a saved score is still marked',
+    (kiosk.duel || kiosk.winner) && 'a game for two is still held',
     !kiosk.demo && 'the demonstration is not running',
-    ...['result', 'board', 'warning'].map((id) => shown(id) && id + ' is still showing'),
+    ...['result', 'board', 'winner', 'warning', 'turn', 'both', 'plates', 'verdict'].map((id) => shown(id) && id + ' is still showing'),
     !shown('attract') && 'the attract screen is hidden',
     getComputedStyle(document.getElementById('hud')).display !== 'none' && 'the round and score are still showing',
     document.activeElement !== document.body && 'something still has the focus',
@@ -95,12 +105,13 @@ export class Robot {
     return this.wait(`lastToKnow.kiosk.screen === '${screen}'`, seconds);
   }
 
-  async start() {
+  /** @param {boolean} [two] a game for two */
+  async start(two = false) {
     await this.arrive('attract');
     // Straight after "Next player" the page still carries the last screen's mark for a frame, so ask the game as well.
     await this.settled();
-    await this.press('#play');
-    await this.arrive('play', 1);
+    await this.press(two ? '#pair' : '#play');
+    await this.arrive(two ? 'duel' : 'play', 1);
   }
 
   /**
@@ -116,6 +127,29 @@ export class Robot {
     })()`, 90);
     // When the clock runs fast the clouds can clear before the robot moves. A tap then would land on whatever came next.
     const truth = await this.page.run(TRUTH);
+    return this.aimAt(truth, off);
+  }
+
+  /**
+   * One call in a game for two: calls are counted from 0 to 7, in the order they are made.
+   * @param {number} number
+   * @param {{after?: number, off?: {x: number, y: number}}} [how]
+   */
+  async callForTwo(number, { after = 1.5, off = { x: 0, y: 0 } } = {}) {
+    await this.wait(`(() => {
+      const { screen, duel } = lastToKnow.kiosk;
+      return screen !== 'duel' || duel.calls.length > ${number}
+        || (duel.calls.length === ${number} && duel.phase === 'cover' && duel.clock >= ${after});
+    })()`, 60);
+    if (await this.page.run(`lastToKnow.kiosk.duel?.calls.length !== ${number}`)) return null;
+    return this.aimAt(await this.page.run(TRUTH_FOR_TWO), off);
+  }
+
+  /**
+   * @param {{x: number, y: number} | null} truth
+   * @param {{x: number, y: number}} off
+   */
+  async aimAt(truth, off) {
     if (!truth) return null;
     const aim = { x: Math.min(1880, Math.max(40, truth.x + off.x)), y: Math.min(1050, Math.max(160, truth.y + off.y)) };
     await this.tap(aim.x, aim.y);

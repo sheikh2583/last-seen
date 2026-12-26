@@ -1,11 +1,12 @@
 import { addEntry, boardLines, rankFor, topEntries } from '../core/board.js';
 import {
-  advanceKiosk, callOn, createKiosk, deleteLetter, onCourt, showBoard, startPlay, submitName, touchKiosk, typeLetter, warningFor,
+  advanceKiosk, callOn, createKiosk, deleteLetter, onCourt, showBoard, startDuel, startPlay, submitName, touchKiosk, typeLetter, warningFor,
 } from '../core/kiosk.js';
 import { SCORING } from '../core/config.js';
+import { duelViewFor } from '../core/duel-view.js';
 import { formatMetres } from '../core/scoring.js';
 import { kindName, viewFor, viewKey } from '../core/view.js';
-import { Arena, REVEAL, SHARPNESS } from '../view/arena.js';
+import { Arena, DUEL_REVEAL, REVEAL, SHARPNESS } from '../view/arena.js';
 import { fillBoard } from '../view/boards.js';
 import { frameFor, toCourt } from '../view/frame.js';
 import {
@@ -14,6 +15,7 @@ import {
 import { Pace } from '../view/pace.js';
 import { everyFrame, fitStage } from '../view/stage.js';
 import { drawVerdict } from '../view/verdict.js';
+import { drawBoth, drawPlates, drawTurn, drawWinner, nameOf, tag } from '../view/versus.js';
 import { PlayerLink } from './link.js';
 import { Sound } from './sound.js';
 import { openCrowd, openStaffPanel } from './staff.js';
@@ -25,6 +27,8 @@ const SETTLE = 0.45;
 const REMIND = 0.4;
 /** Seconds a word to someone who tapped too early stays up. */
 const NOTE = 1.3;
+/** How far outside the button for two a tap still counts as on it, in the page's own pixels. */
+const NEAR = 14;
 /** The final score counts up between these times on the result screen. */
 const COUNT = Object.freeze({ from: 0.3, to: 1.4 });
 
@@ -69,12 +73,13 @@ const shortBoard = (pointer) => boardLines(storage.board, pointer, 4, kiosk.save
 
 /* Input ------------------------------------------------------------------------------------------------------ */
 
-function begin() {
+/** @param {typeof startPlay} [start] a game for one, unless told otherwise */
+function begin(start = startPlay) {
   // The moment's pause is for whoever tapped Skip or Next player twice.
   if (kiosk.screen !== 'attract' || arrived < SETTLE) return;
   sound.wake();
   sound.begin();
-  kiosk = startPlay(newSeed(), hand);
+  kiosk = start(newSeed(), hand);
 }
 
 /**
@@ -84,14 +89,14 @@ function begin() {
 function tapCourt(event) {
   const box = stage.getBoundingClientRect();
   const at = toCourt(frame.court, { x: (event.clientX - box.left) / frame.scale, y: (event.clientY - box.top) / frame.scale });
-  const { phase } = kiosk.session;
+  const { phase } = kiosk.duel ?? kiosk.session;
   kiosk = callOn(kiosk, { ...at, pointer: hand }, link.connected);
-  if (phase === 'cover' && kiosk.session.phase === 'hold') {
+  if (phase === 'cover' && (kiosk.duel ?? kiosk.session).phase !== 'cover') {
     sound.lock();
     navigator.vibrate?.(25);
   } else if (phase === 'cover' && !onCourt(at)) {
     tell(false);
-  } else if (phase === 'intro' || phase === 'watch' || phase === 'closing') {
+  } else if (phase === 'intro' || phase === 'watch' || phase === 'closing' || phase === 'change') {
     tell(true);
   }
 }
@@ -100,6 +105,16 @@ function tapCourt(event) {
 function tell(early) {
   sound.wait();
   note = { early, until: performance.now() + (NOTE * 1000) / speed };
+}
+
+/**
+ * On a button, or about a fingertip's edge outside it.
+ * @param {HTMLElement} button
+ * @param {PointerEvent} event
+ */
+function near(button, { clientX, clientY }) {
+  const { left, top, right, bottom } = button.getBoundingClientRect();
+  return clientX > left - NEAR && clientX < right + NEAR && clientY > top - NEAR && clientY < bottom + NEAR;
 }
 
 /** The board this play is heading for: one call by mouse decides it. */
@@ -113,8 +128,12 @@ stage.addEventListener('pointerdown', (event) => {
   sound.wake();
   hand = event.pointerType === 'mouse' ? 'mouse' : 'touch';
   if (kiosk.screen === 'attract') {
-    if (!byId('watch').contains(/** @type {Node} */ (event.target))) begin();
-  } else if (kiosk.screen === 'play') {
+    const target = /** @type {Node} */ (event.target);
+    if (byId('watch').contains(target)) return;
+    // Anywhere else starts a game for one, but a near miss on this button was meant for it.
+    if (!byId('play').contains(target) && near(byId('pair'), event)) begin(startDuel);
+    else begin();
+  } else if (kiosk.screen === 'play' || kiosk.screen === 'duel') {
     tapCourt(event);
   } else {
     kiosk = touchKiosk(kiosk);
@@ -226,13 +245,15 @@ function buildKeys() {
   keys.append(wipe);
 }
 
-byId('play').addEventListener('click', begin);
+byId('play').addEventListener('click', () => begin());
+byId('pair').addEventListener('click', () => begin(startDuel));
 byId('watch').addEventListener('click', () => {
   if (!openCrowd()) write(byId('watch'), 'Allow pop-ups, then press again');
 });
 onPress(byId('save'), save);
 onPress(byId('skip'), finish);
 onPress(byId('next'), finish);
+onPress(byId('again'), finish);
 
 addEventListener('keydown', (event) => {
   if (document.querySelector('dialog[open]')) return;
@@ -244,7 +265,9 @@ addEventListener('keydown', (event) => {
   // Leave the browser's own shortcuts alone, and let a focused button have its own key press.
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   const onButton = document.activeElement instanceof HTMLButtonElement;
-  if (kiosk.screen !== 'result' || arrived < SETTLE) return;
+  if (arrived < SETTLE) return;
+  if (kiosk.screen === 'winner' && event.key === 'Escape') finish();
+  if (kiosk.screen !== 'result') return;
   if (/^[a-z]$/i.test(event.key)) press(event.key);
   else if (event.key === 'Backspace') erase();
   else if (event.key === 'Enter' && !onButton) save();
@@ -267,6 +290,10 @@ function showStaffPanel() {
 
 /** @param {import('../core/view.js').View} view */
 function drawHud(view) {
+  if (view.duel) {
+    drawPromptForTwo(view, view.duel);
+    return;
+  }
   const round = byId('round');
   const roundKey = String(view.round);
   if (round.dataset.round !== roundKey) {
@@ -319,6 +346,38 @@ function promptFor(view) {
     default:
       return { text: noted && note.early ? 'Wait for the clouds' : view.hint, kind: null };
   }
+}
+
+/**
+ * The line at the top in a game for two. It opens with the number of the player it speaks to.
+ * @param {import('../core/view.js').View} view
+ * @param {import('../core/view.js').DuelView} duel
+ */
+function drawPromptForTwo(view, { up, reveal }) {
+  const noted = performance.now() < note.until;
+  const name = kindName(view.target ?? 0);
+  const settled = reveal !== null && reveal.clock >= DUEL_REVEAL.verdict;
+  /** @type {{text: string, seat?: 0 | 1 | null, kind?: number | null}} */
+  const said = {
+    intro: { text: `Round ${view.round + 1} of ${view.rounds}` },
+    watch: { text: noted ? 'Wait for the clouds' : view.hint },
+    closing: { text: noted ? 'Wait for the clouds' : view.hint },
+    cover: { text: noted && !note.early ? `On the court: the ${name}` : `Tap where the ${name} is`, seat: up, kind: view.target },
+    change: { text: noted && note.early ? 'Wait for a look first' : 'Watch for the runner', seat: up },
+    hold: { text: `Both done.${link.connected ? ' The crowd can see it' : ''}` },
+    reveal: settled
+      ? { text: reveal.best === null ? 'All square this round' : `${nameOf(reveal.best)} takes the round`, seat: reveal.best }
+      : { text: `There is the ${name}`, kind: view.target },
+  }[view.phase] ?? { text: '' };
+  const prompt = byId('prompt');
+  const key = `${said.text}/${said.seat}/${said.kind}`;
+  if (prompt.dataset.key === key) return;
+  prompt.dataset.key = key;
+  prompt.innerHTML = typeof said.kind === 'number' ? badge(said.kind) : '';
+  if (typeof said.seat === 'number') prompt.prepend(tag(said.seat));
+  const words = document.createElement('div');
+  write(words, said.text);
+  prompt.append(words);
 }
 
 /**
@@ -377,11 +436,13 @@ function drawBoard() {
 /** @param {import('../core/view.js').View} view */
 function playSounds(view) {
   if (kiosk.screen !== 'result') counted = -1;
-  if (kiosk.screen !== 'play') {
+  if (kiosk.screen !== 'play' && kiosk.screen !== 'duel') {
+    if (kiosk.screen === 'winner' && heardKey) sound.total(kiosk.winner?.winner !== null);
     heardKey = '';
     return;
   }
-  const verdictDue = view.reveal !== null && view.reveal.clock >= REVEAL.verdict;
+  const both = view.duel?.reveal;
+  const verdictDue = both ? both.clock >= DUEL_REVEAL.verdict : view.reveal !== null && view.reveal.clock >= REVEAL.verdict;
   const key = viewKey(view) + (verdictDue ? '/verdict' : '');
   const covered = view.phase === 'cover';
   const step = view.multiplier === null || !covered ? 0 : Math.floor((view.multiplier - 1) / 0.25);
@@ -395,11 +456,13 @@ function playSounds(view) {
   hurried = late;
   if (key === heardKey) return;
   heardKey = key;
-  if (view.phase === 'intro' && view.weight === 2) sound.finale();
+  if (view.phase === 'intro' && (view.weight === 2 || (view.duel && view.round === view.rounds - 1))) sound.finale();
+  if (view.phase === 'change' && !view.gap) sound.change();
   if (view.phase === 'closing') sound.close();
   if (view.gap) sound.part();
   if (view.phase === 'reveal' && !verdictDue) sound.clear();
   if (verdictDue && view.reveal) sound.verdict(view.reveal.grade.id);
+  if (verdictDue && both) sound.verdict(both.calls.reduce((a, b) => (b.points > a.points ? b : a)).grade.id);
 }
 
 /** @param {import('../core/kiosk.js').Screen} screen */
@@ -407,7 +470,7 @@ function showScreen(screen) {
   stage.dataset.settled = arrived >= SETTLE ? 'yes' : 'no';
   if (stage.dataset.screen === screen && !byId('attract').dataset.new) return;
   stage.dataset.screen = screen;
-  for (const id of ['attract', 'result', 'board']) byId(id).hidden = id !== screen;
+  for (const id of ['attract', 'result', 'board', 'winner']) byId(id).hidden = id !== screen;
   delete byId('attract').dataset.new;
   const { activeElement } = document;
   if (activeElement instanceof HTMLElement && !activeElement.closest('dialog')) activeElement.blur();
@@ -415,9 +478,12 @@ function showScreen(screen) {
 
 /* The loop --------------------------------------------------------------------------------------------------- */
 
+/** @param {import('../core/view.js').Audience} audience */
+const viewOf = (audience) => (kiosk.duel ? duelViewFor(kiosk.duel, audience) : viewFor(kiosk.session, audience));
+
 /** @param {number} now */
 function tellCrowd(now) {
-  const view = viewFor(kiosk.session, 'crowd');
+  const view = viewOf('crowd');
   const key = `${kiosk.screen}/${viewKey(view)}/${kiosk.saved?.id}/${storage.board.today.entries.length}`;
   if (key === sentKey && now - sentAt < REMIND) return;
   sentKey = key;
@@ -434,6 +500,7 @@ function tellCrowd(now) {
       rank: kiosk.saved?.rank ?? rankFor(storage.board, summary.pointer, summary.score),
     },
     saved: kiosk.saved?.id ?? null,
+    winner: kiosk.winner,
     hand: handNow(),
   });
 }
@@ -455,17 +522,21 @@ function offerCrowd() {
 
 /** @param {number} now */
 function draw(now) {
-  const view = viewFor(kiosk.session, 'player');
-  const playing = kiosk.screen === 'attract' || kiosk.screen === 'play';
+  const view = viewOf('player');
+  const inPlay = kiosk.screen === 'play' || kiosk.screen === 'duel' ? view : null;
   showScreen(kiosk.screen);
-  const inPlay = kiosk.screen === 'play' ? view : null;
-  arena.draw(playing ? view : null, now, isNewBest() ? kiosk.shown - COUNT.to : 0);
+  const party = kiosk.winner ? (kiosk.winner.winner === null ? 0 : kiosk.shown) : isNewBest() ? kiosk.shown - COUNT.to : 0;
+  arena.draw(kiosk.screen === 'attract' ? view : inPlay, now, party);
+  drawPlates(inPlay);
+  drawTurn(inPlay);
+  drawBoth(inPlay, frame.court);
   drawVerdict(inPlay, frame.court);
   drawFuse(inPlay);
   drawFinale(inPlay);
   if (inPlay) drawHud(inPlay);
   if (kiosk.screen === 'result') drawResult();
   if (kiosk.screen === 'board') drawBoard();
+  drawWinner(kiosk.winner);
   if (kiosk.screen === 'attract') {
     const empty = 'Nobody yet';
     fillBoard(byId('top-mouse'), shortBoard('mouse'), { empty });

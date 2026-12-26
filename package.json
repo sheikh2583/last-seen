@@ -13,6 +13,7 @@
     "test": "node --test test/*.test.js",
     "fairness": "node sim/fairness.js",
     "policy": "node sim/policy.js",
+    "duel": "node sim/duel.js",
     "browser": "node tools/browser-check.js",
     "soak": "node tools/soak.js",
     "build": "node tools/build-pages.js"

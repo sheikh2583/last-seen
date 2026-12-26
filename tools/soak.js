@@ -1,6 +1,7 @@
 /**
  * Plays many games back to back, with the crowd window open, and checks that the machine is ready for the next person
- * after every one: `npm run soak`. Some players finish and save, some skip, some walk off, some hammer the screen.
+ * after every one: `npm run soak`. Some players finish and save, some skip, some walk off, some hammer the screen, and
+ * about a third come in twos.
  *
  *   npm run soak                                  60 plays, sped up, about a minute
  *   npm run soak -- --plays 600 --windows 12      more of the same
@@ -11,7 +12,7 @@
 import { writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { PLAY_GRACE } from '../src/core/kiosk.js';
+import { DUEL_GRACE, PLAY_GRACE } from '../src/core/kiosk.js';
 import { Random } from '../src/core/random.js';
 import { Chrome } from './chrome.js';
 import { Robot } from './robot.js';
@@ -51,7 +52,7 @@ const CHANGES = `(() => {
   addEventListener('pointerup', ({ clientX, clientY }) => {
     const button = document.elementFromPoint(clientX, clientY)?.closest('button');
     const { screen, shown } = lastToKnow.kiosk;
-    if (button && screen !== 'play') window.pressed.push(screen + ' ' + (button.id || button.textContent) + ' at ' + shown.toFixed(1));
+    if (button && screen !== 'play' && screen !== 'duel') window.pressed.push(screen + ' ' + (button.id || button.textContent) + ' at ' + shown.toFixed(1));
     if (window.pressed.length > 8) window.pressed.shift();
   }, true);
   let before = lastToKnow.kiosk;
@@ -70,7 +71,50 @@ const CHANGES = `(() => {
 /** Seconds without a touch before a play is dropped, at the settings a new machine starts with. */
 const WALKED_OFF = 25 + PLAY_GRACE;
 
-const KINDS = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play', 'leave at the name'];
+const ALONE = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play', 'leave at the name'];
+/** People who come in twos. */
+const TWO = ['two finish', 'two finish', 'both leave', 'one leaves', 'two hammer'];
+const KINDS = [...ALONE, ...TWO];
+
+/**
+ * @param {Robot} robot
+ * @param {string} kind
+ * @param {Random} random
+ * @returns {Promise<string>} what came of it: the kind of pair, or 'too slow'
+ */
+async function playForTwo(robot, kind, random) {
+  const { page } = robot;
+  const before = await page.run('JSON.stringify(lastToKnow.board)');
+  await robot.start(true);
+  /** Which player makes each call, and the last call before somebody leaves. */
+  const seats = [0, 1, 1, 0, 0, 1, 1, 0];
+  const leaver = random.index(2);
+  const last = random.index(8);
+  if (kind === 'two hammer') {
+    while (await page.run(`lastToKnow.kiosk.screen === 'duel'`)) await robot.tap(random.between(20, 1900), random.between(20, 1060));
+  } else {
+    for (let number = 0; number < 8; number++) {
+      if (kind === 'both leave' && number > last) return kind;
+      if (kind === 'one leaves' && seats[number] === leaver && number > last) continue;
+      await robot.callForTwo(number, { after: random.between(0.3, 2.6), off: { x: random.normal(0, 60), y: random.normal(0, 60) } });
+    }
+    if (kind === 'both leave') return kind;
+  }
+  await robot.wait(`lastToKnow.kiosk.screen !== 'duel'`, 90);
+  await page.run('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))');
+  const ended = await page.run(`changes.findLast(({ from }) => from === 'duel')`);
+  if (ended.to !== 'winner') {
+    if (ended.idle > 25 + DUEL_GRACE - 1 && robot.silence >= ended.idle) return 'too slow';
+    throw new Error(`dropped to ${ended.to} with the last touch ${robot.silence.toFixed(1)} s ago`);
+  }
+  if (await page.run('JSON.stringify(lastToKnow.board)') !== before) throw new Error('a game for two changed the board');
+  // Someone still hammering can press the button themselves, once it can be pressed.
+  if (kind !== 'two hammer' && random.next() < 0.5) {
+    await robot.settled();
+    await robot.press('#again');
+  }
+  return kind;
+}
 
 /**
  * @param {Robot} robot
@@ -80,6 +124,7 @@ const KINDS = ['save', 'save', 'save', 'save', 'skip', 'hammer', 'leave in play'
  */
 async function play(robot, kind, random) {
   const { page } = robot;
+  if (TWO.includes(kind)) return playForTwo(robot, kind, random);
   await robot.start();
   await page.run('pressed.length = 0');
   if (kind === 'leave in play') {
@@ -225,6 +270,7 @@ const skipped = count('hammered skip');
 const kinds = [...new Set(KINDS)]
   .map((kind) => `${count(kind)} ${kind}`)
   .join(', ');
+const pairs = TWO.filter((kind, i) => TWO.indexOf(kind) === i).reduce((sum, kind) => sum + count(kind), 0);
 const lasted = Math.max(...machines.map(({ minutes: m }) => m)).toFixed(1);
 const rows = machines[0].samples.map(({ play: n, player, crowd }) => {
   const cells = [player, crowd].flatMap(({ heap, nodes, listeners }) => [heap.toFixed(1), nodes, listeners]);
@@ -241,6 +287,7 @@ it checks that nothing is left of the last person.
 - **${total} plays in ${lasted} minutes, ${faults.length} faults.** ${kinds}.${slow ? `
 - In ${slow} more, the computer was too busy for the robot to call in time, and the game reset itself as it does for a walk-off.` : ''}${skipped ? `
 - In ${skipped} more, the last blow of someone hammering the glass landed on Skip, and the game skipped.` : ''}
+- ${pairs} of them were games for two; the boards were the same after each as before it.
 - Scores on the boards at the end: ${machines.map(({ kept }) => kept).join(', ')}, as many as were saved.
 - Frames drawn: ${drawn.toLocaleString('en')}. Middle ${at(0.5)} ms, 99th percentile ${at(0.99)} ms, longest ${at(1)} ms; ${late} over 50 ms.
 

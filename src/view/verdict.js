@@ -1,7 +1,6 @@
-import { COURT } from '../core/config.js';
 import { formatMetres } from '../core/scoring.js';
 import { REVEAL } from './arena.js';
-import { clearestSpot, toSheet } from './frame.js';
+import { clearestSpot, courtOn, toSheet } from './frame.js';
 import { byId, formatScore, write } from './hud.js';
 
 /**
@@ -32,9 +31,6 @@ export function drawVerdict(view, court) {
   const key = [view.round, court.scale, court.x, court.y, court.turned].join();
   if (verdict.dataset.placed === key) return;
   verdict.dataset.placed = key;
-  const corners = [{ x: COURT.left, y: COURT.top }, { x: COURT.right, y: COURT.bottom }].map((corner) => toSheet(court, corner));
-  const [left, right] = corners.map(({ x }) => x).sort((a, b) => a - b);
-  const [top, bottom] = corners.map(({ y }) => y).sort((a, b) => a - b);
   const named = reveal.runners.find(({ kind }) => kind === reveal.target);
   const points = [
     { at: reveal.truth, matters: 9 },
@@ -44,7 +40,7 @@ export function drawVerdict(view, court) {
   ].map(({ at, matters }) => ({ ...toSheet(court, at), matters }));
   const spot = clearestSpot(
     { width: verdict.offsetWidth, height: verdict.offsetHeight },
-    { left: left + 14, right: right - 14, top: top + 14, bottom: bottom - 14 },
+    courtOn(court, 14),
     points,
   );
   verdict.style.left = `${spot.x}px`;

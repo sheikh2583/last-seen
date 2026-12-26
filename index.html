@@ -22,6 +22,7 @@
       <div id="score"></div>
       <div id="rival"></div>
     </div>
+    <div id="plates" hidden></div>
   </header>
   <div id="fuse" hidden><i></i></div>
   <div id="finale" hidden><span data-write="Last round"></span><span data-write="Double points"></span></div>
@@ -30,12 +31,15 @@
     <div id="account"><span id="points"></span><span id="detail"></span></div>
     <div id="streak" hidden></div>
   </div>
+  <div id="turn" hidden></div>
+  <div id="both" aria-live="polite" hidden></div>
   <div id="warning" role="status" hidden></div>
 
   <section id="attract" aria-label="Last to Know">
     <h1 data-write="Last to Know"></h1>
     <p id="pitch"><span data-write="The crowd finds out before you do."></span><span class="how" data-write="Follow the runner under the clouds."></span><span class="how" data-write="Tap where it is now."></span></p>
     <button id="play" type="button" data-write="Tap to play"></button>
+    <button id="pair" type="button" data-write="Two players"></button>
     <button id="watch" type="button" data-write="Open the crowd screen" hidden></button>
     <p id="watch-note" data-write="On a computer, a second window shows the crowd the answer first" hidden></p>
     <aside class="sign" id="today">
@@ -75,6 +79,11 @@
       <ol id="board-list" class="board"></ol>
     </div>
     <button id="next" type="button" data-write="Next player"></button>
+  </section>
+
+  <section id="winner" aria-label="Who won" hidden>
+    <div id="outcome" role="status"></div>
+    <button id="again" type="button" data-write="Next players"></button>
   </section>
 
   <button id="staff-corner" type="button" aria-label="Hold for two seconds to open the staff panel" tabindex="-1"></button>
