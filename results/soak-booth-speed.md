@@ -6,14 +6,15 @@ A robot (`tools/robot.js`) plays with real pointer events while a crowd window f
 browser at the speed a person would play. After every play
 it checks that nothing is left of the last person.
 
-- **28 plays in 30.2 minutes, 0 faults.** 11 save, 3 skip, 0 hammer, 9 leave in play, 5 leave at the name.
-- Scores on the boards at the end: 11, as many as were saved.
-- Frames drawn: 108,535. Middle 16.7 ms, 99th percentile 17.0 ms, longest 266.5 ms; 2 over 50 ms.
+- **28 plays in 30.2 minutes, 0 faults.** 7 save, 2 skip, 2 hammer, 2 leave in play, 2 leave at the name, 4 two finish, 1 both leave, 2 one leaves, 6 two hammer.
+- 13 of them were games for two; the boards were the same after each as before it.
+- Scores on the boards at the end: 9, as many as were saved.
+- Frames drawn: 181,078. Middle 10.0 ms, 99th percentile 10.3 ms, longest 280.2 ms; 6 over 50 ms.
 
 Memory after a forced clean-up, first browser:
 
 | After play | Player window, MB | page elements | listeners | Crowd window, MB | page elements | listeners |
 |---|---|---|---|---|---|---|
-| 1 | 1.5 | 1021 | 57 | 1.2 | 344 | 5 |
-| 21 | 1.8 | 1527 | 57 | 1.3 | 488 | 5 |
-| 28 | 1.8 | 1524 | 57 | 1.3 | 487 | 5 |
+| 1 | 1.7 | 1252 | 59 | 1.3 | 614 | 5 |
+| 21 | 2.4 | 1897 | 59 | 1.4 | 847 | 5 |
+| 28 | 2.4 | 1924 | 59 | 1.4 | 837 | 5 |

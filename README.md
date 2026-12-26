@@ -4,7 +4,7 @@
 
 You tap where a hidden runner is. Everyone behind you has already seen whether you are right.
 
-A one-minute booth game about map awareness, for one player and the whole line behind them. Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. The player taps where they are now; the longer they wait, the more the call is worth, if it is still close.
+A one-minute booth game about map awareness, for one player or two, and the whole line behind them. Runners cross a court seen from above. Clouds roll in and hide them, but they keep moving. The player taps where they are now; the longer they wait, the more the call is worth, if it is still close.
 
 **The queue plays on its own screen.** It is stuck under the same clouds, marked out in 18 squares: "Shout a spot, like D2". The moment the player's call is locked, the crowd's screen clears: "It was in A2". The player finds out a second and a half later, from the faces behind them or from the screen.
 
@@ -23,7 +23,7 @@ An entry for the Event Mini Game category of the Sky's The Limit 2026 hackathon,
 | Asked for | Where it is |
 |---|---|
 | A full loop: start, play, a clear score | One tap starts it, with no registration. Six rounds, then one large score, the rank it earned today, the best call and the average miss. |
-| Under three minutes a play | About a minute, plus three letters for the board. [Measured](results/browser.md). |
+| Under three minutes a play | About a minute, plus three letters for the board. Two players: about a minute, no letters. [Measured](results/browser.md). |
 | Simple controls | One tap a round, by mouse or by finger. Nothing to hold, drag or learn. Tap too early and it says "Wait for the clouds". |
 | A clean reset for the next player | Automatic from every state, including when someone walks off in the middle. Checked after every play of the [soak](results/soak.md). |
 | Responsive under sustained use | Hundreds of plays, with frame times and memory: [sped up, ten games at a time](results/soak.md) and [one game at booth speed](results/soak-booth-speed.md). |
@@ -41,6 +41,21 @@ An entry for the Event Mini Game category of the Sky's The Limit 2026 hackathon,
 Each round adds to the one before: more speed, then a glimpse through the clouds that sends the multiplier back to 1×, then lanes that turn at towers, then two runners, then three for double points. With more than one runner, you are told which to call only once they are hidden. The towers stand above the clouds, so there is always something to steer by.
 
 **The question every round asks:** call now, or wait for more points and maybe a glimpse?
+
+### Two players
+
+One button on the start screen, one mouse or one touchscreen, about a minute, one winner.
+
+**Both call the same runner.** Player 1 calls; the screen says "Locked in" and nothing more. The machine changes hands, the clouds part for a third of a second, and player 2 calls the same runner, which has kept running. Then both calls are shown at once. Four rounds, and who goes first swaps every round. The leaderboard stays a one-player affair.
+
+| Changing hands | Both calls, side by side | The end |
+|---|---|---|
+| ![The sign says: Player 2, your turn. Player 1 is marked Locked in](docs/screenshots/two-change.png) | ![Two numbered pins on the court, and a line for each call with its points](docs/screenshots/two-reveal.png) | ![The winner in large letters, the lead, and both scores](docs/screenshots/two-winner.png) |
+
+- **Copying does not help.** The runner has moved on by the time the second player calls, and the first call is never drawn before both are in.
+- **Neither seat has an edge.** Over 20,000 simulated duels between equal players at each of three skill levels, player 1 won 50.1% to 50.5%, within what chance alone would give. [The figures](results/duel.md).
+- **The crowd follows both.** It sees whose turn it is, stays under cloud through both calls, and still learns the answer before the players do.
+- **Walk off and it copes.** If one leaves, the other can finish. If both leave, it warns and starts again.
 
 ### On a phone
 
@@ -75,14 +90,15 @@ Every number here comes from a file in [`results/`](results), next to the comman
 
 | Question | Command | Answer |
 |---|---|---|
-| Do the rules work? | `npm test` | 78 of 78 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
-| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 106 messages and 228 frames before the lock and found nothing; the crowd was then told within 30 ms. |
-| Does it work on my screen? | `npm run browser` | The same robot played it to the end at eleven window sizes, from a 360 × 560 phone to 1920 × 1080, and turned the screen in the middle of a round. Nothing was cut off and no button was under 44 pixels. All 88 checks pass, offline play and touch included. |
-| Does it survive a day at a booth? | `npm run soak` | 600 plays, ten games at a time and sped up, with 0 faults: every one left a clean machine for the next person. Half an hour at booth speed: 0 faults, a steady 60 frames a second with 2 slow ones in 108,535, and memory settled at 1.8 MB. An earlier run found a bug that every other check had missed: [the story](AI_SHOWCASE.md#4-a-robot-stood-in-the-queue-and-found-the-last-bug). |
+| Do the rules work? | `npm test` | 99 of 99 tests pass, including 3,000 simulated careless visitors who always leave a clean machine behind. |
+| Can the crowd screen give the answer away? | `npm run browser` | No. A robot read 101 messages and 365 frames before the lock and found nothing; the crowd was then told within 10 ms. With two players, 62 messages and 756 frames, and nothing until the second call was in. |
+| Does it work on my screen? | `npm run browser` | The same robot played it to the end at eleven window sizes, from a 360 × 560 phone to 1920 × 1080, and turned the screen in the middle of a round, once alone and once as two players. Nothing was cut off and no button was under 44 pixels. All 139 checks pass, offline play and touch included. |
+| Does it survive a day at a booth? | `npm run soak` | 600 plays, 229 of them for two, ten games at a time and sped up, with 0 faults: every one left a clean machine for the next person. Half an hour at booth speed, with 13 of its 28 plays for two: 0 faults, a steady 100 frames a second with 6 slow ones in 181,078, and memory settled at 2.4 MB. An earlier run found a bug that every other check had missed: [the story](AI_SHOWCASE.md#4-a-robot-stood-in-the-queue-and-found-the-last-bug). |
+| Is it fair to both of two players? | `npm run duel` | Yes, for simulated ones: equal players won 50.1% to 50.5% of 20,000 duels from seat 1, and a better player won about as often from either seat (83.1% and 82.6%, or 89.0% and 88.9%). |
 | Is there a trick that beats paying attention? | `npm run policy` | No simple rule did. For the average simulated player, judging each call scored 9% more than the best fixed delay, 9% more than always waiting and 53% more than calling at once. |
 | Do some people get an easier layout? | `npm run fairness` | Over 5,000 generated layouts, where the runners go moves the average simulated player's score by 1.2%. When the glimpse comes matters more: 8.5% with both. That part is the gamble. |
 
-The players in the policy and fairness tests are **simulated**. They earned their keep before anyone played: they exposed two lazy ways to win in the early rules, and both were [designed out](docs/design.md#changed-while-building). How they work and what each test does and does not show is in [the evidence notes](docs/evidence.md).
+The players in the policy, fairness and two-player tests are **simulated**. They earned their keep before anyone played: they exposed two lazy ways to win in the early rules, and both were [designed out](docs/design.md#changed-while-building). How they work and what each test does and does not show is in [the evidence notes](docs/evidence.md).
 
 ## How it is built
 
@@ -99,13 +115,13 @@ The design came first and changed as the tests argued with it: [`docs/design.md`
 
 ## What WebStorm did
 
-The project was written by Claude Code with WebStorm 2026.3 open on it, connected through the IDE's own MCP server. [The full log](docs/jetbrains-log.md) has every step. In short:
+The entrant directed the project and set up WebStorm 2026.3 with its own MCP server. Claude Code worked out the design and wrote the code under that direction, with WebStorm open on it. [The full log](docs/jetbrains-log.md) has every step. In short:
 
 - **Inspections** found what the tests could not: a function swallowed by a comment, which stopped the game from starting while every unit test was green; 45 places where parameter types were silently lost; and 22 errors in the new phone layout, gone after one fix. [Pictures](AI_SHOWCASE.md#2-webstorm-saw-what-green-tests-could-not).
 - **Call hierarchy** checked the claim above that only one function feeds the screens.
 - **Rename** changed names across files, and refused to guess when a name was ambiguous.
 - **Reformat** showed that WebStorm's defaults would have rewritten every import, so the project now carries its own style.
-- **Run configurations**: nine are shared in [`.idea`](.idea), so the game, tests, simulations and soak all start from the IDE's run menu.
+- **Run configurations**: ten are shared in [`.idea`](.idea), so the game, tests, simulations and soak all start from the IDE's run menu.
 - **The IDE's browser** is where Claude Code played a round from screenshots alone, and landed 1.5 m from the runner.
 
 ## Licence

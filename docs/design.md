@@ -6,7 +6,7 @@ Entry for Cloud9 x JetBrains: Sky's The Limit 2026, Category 3 (Event Mini Game)
 
 ## The name
 
-The game was built under the working title Last Seen. Its owner then chose Last to Know, from three names Claude Code suggested: another entry was already using the first name, and the new one says what is different here. The player is the last to find out.
+The game was built under the working title Last Seen. The entrant, who directed the project, then chose Last to Know, from three names Claude Code suggested: another entry was already using the first name, and the new one says what is different here. The player is the last to find out.
 
 ## The problem
 
@@ -73,6 +73,21 @@ The first idea, closeness x time held, was dropped: in simulation, waiting to th
 5. Crowd display: a second window for a second monitor, with the play-along view, the early reveal and the leaderboard.
 6. Staff panel: new day, remove an entry, export scores, sound, idle time.
 
+## Two players
+
+Added on 26 December, when the entrant decided the game should have a two-player round. The rules below were worked out by Claude Code.
+
+- Both players call the same runner, one after the other, with one mouse or one touchscreen. It needs nothing the booth does not already have.
+- Four rounds: two with one runner on a straight lane, then two with two runners and towers. The kinds come in pairs and who calls first swaps every round, so each player calls first once and second once in each kind. No round counts double, because one double round cannot be shared evenly.
+- A round: watch, clouds, player 1 has 3 seconds, the machine changes hands (1.3 seconds, still under cloud), the runner shows itself for 0.3 seconds, player 2 has 3 seconds of their own from 1x, and then the crowd and the players find out as usual.
+- The first call is not drawn or scored until the second is in, and it sounds the same however good it was. The screen says "Locked in".
+- **Why the runner shows itself in between.** The first thought was to let the second player wait longer for a higher multiplier. That makes the second call a different and harder task, and lets the first player spoil it by dawdling. With a look, which already sends the multiplier back to 1x in this game, both players face the same question for the same time. It also makes watching where the first player tapped useless: the runner has just been seen somewhere else.
+- The crowd does not get that look. Its screen stays clouded until the last call is locked, and then clears as always, before the players' screen.
+- Most points wins. Level on points, the smaller total distance wins, and a call not made counts as a miss right across the court. Level on both is a draw.
+- Players are told apart by number, by side of the screen and by words, not by colour alone.
+- No names and no leaderboard. The board compares people who played the same six rounds; this is a different game, and the prize is beating the person next to you.
+- If one player leaves, their turns run out and the other can finish. If nobody touches it, it warns and goes back to the start.
+
 ## Constraints
 
 - Works with no network after the first load. Scores are stored on the machine. The two windows talk to each other locally.
@@ -96,7 +111,7 @@ WebStorm is the development environment: run configurations, tests, inspections 
 
 ## Not doing
 
-Online accounts, global leaderboards, multiple game modes, or anything a booth volunteer would need to be trained on.
+Online accounts, global leaderboards, a menu of game modes, or anything a booth volunteer would need to be trained on.
 
 ## Changed while building
 
@@ -120,7 +135,7 @@ Simulated players are assumptions, not people. They are good for finding rules t
 | A hidden crowd window | Counted as a crowd | Does not count | With one monitor it slips behind the game, and the player would wait for nobody. |
 | Runs of good calls | Not shown | "2 in a row", for show only | It rewards a good spell without changing the scoring that was simulated. |
 | Last round | Like the others | Opens with its own card, and the final score counts up | A minute-long game needs an ending people notice from the back of the queue. |
-| Phones | Landscape, tablet or larger | Any shape. Upright, the court turns a quarter and the words stay level; on its side, bigger keys. Turning the phone does not disturb the round | Asked for by the owner on 25 December. Distances are the same on every shape, so the scores compare. |
+| Phones | Landscape, tablet or larger | Any shape. Upright, the court turns a quarter and the words stay level; on its side, bigger keys. Turning the phone does not disturb the round | Decided by the entrant on 25 December. Distances are the same on every shape, so the scores compare. |
 | Slow devices | Not covered | If frames stay slow for a second, the court is drawn with fewer pixels; if that does not help, the sharp picture comes back | A phone has a sharper screen and less to draw it with. |
 | Mixed mouse and touch | Not covered | One mouse call puts the play on the mouse board | Otherwise finishing with a finger would be a way onto the easier board. |
 
