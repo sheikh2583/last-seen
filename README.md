@@ -10,7 +10,7 @@ A one-minute booth game about map awareness, for one player and the whole line b
 
 One tap to start, one tap a round, three letters for the board, and the machine is ready for the next person by itself. No Wi-Fi, no accounts, nothing to install.
 
-**[Play it](https://sheikh2583.github.io/last-to-know/)**, on a computer, a tablet or a phone · On a computer, press **Open the crowd screen** for the second window · [How AI and WebStorm built it](AI_SHOWCASE.md)
+**[Play it](https://sheikh2583.github.io/last-to-know-skys-the-limit-2026/)**, on a computer, a tablet or a phone · On a computer, press **Open the crowd screen** for the second window · [How AI and WebStorm built it](AI_SHOWCASE.md)
 
 | The queue, just after the call | The player, at the same moment |
 |---|---|

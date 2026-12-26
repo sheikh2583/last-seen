@@ -49,7 +49,7 @@ function drawBoard() {
 
 **Types that were not there.** After the core was written, every test passed. WebStorm returned 81 findings, 45 of them the same: the IDE reads one `@param` a line, the AI had written several, and every parameter after the first had silently lost its type. Fixing that habit cut the list to 18 and switched on type checking that had been doing nothing.
 
-**A phone layout resting on nothing.** When the phone layout was finished, all 71 unit tests and all 71 browser checks of the time passed. WebStorm's inspection of the whole project returned 22 errors: the room left for a phone's notch used values that no stylesheet defined, only a script. If the script were ever late, the rules would be thrown away. [One fix](https://github.com/sheikh2583/last-to-know/commit/d5e5027) gave them a value from the start, and the errors in the project went to none.
+**A phone layout resting on nothing.** When the phone layout was finished, all 71 unit tests and all 71 browser checks of the time passed. WebStorm's inspection of the whole project returned 22 errors: the room left for a phone's notch used values that no stylesheet defined, only a script. If the script were ever late, the rules would be thrown away. [One fix](https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/commit/d5e5027) gave them a value from the start, and the errors in the project went to none.
 
 | Before: 22 errors | After: none |
 |---|---|
@@ -69,13 +69,13 @@ A second AI got the finished game, no history and one instruction: break it. On 
 
 Then we checked the check. The robot now measures how much bare court a glimpse shows. We put the bug back: 88%, and the check fails. We took it out: 2%, and it passes.
 
-The review also thought like a booth. A palm resting on the touchscreen blocked every call. A double tap on Skip started a game for nobody. Someone who came 31st could not see their own score. All three are [fixed](https://github.com/sheikh2583/last-to-know/commit/c285129), and each has a check of its own.
+The review also thought like a booth. A palm resting on the touchscreen blocked every call. A double tap on Skip started a game for nobody. Someone who came 31st could not see their own score. All three are [fixed](https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/commit/c285129), and each has a check of its own.
 
-**Then another AI was asked to score it as a judge would.** Its best note was about people: the crowd knew the answer first, but had nothing to do until then. So the crowd got a call of its own. Its screen now has 18 lettered squares and asks it to shout a spot, "like D2", and the reveal says which was right. The notes also brought a [bar that shows the time left, an answer for people who tap too early, and a score to chase](https://github.com/sheikh2583/last-to-know/commit/6098eb7).
+**Then another AI was asked to score it as a judge would.** Its best note was about people: the crowd knew the answer first, but had nothing to do until then. So the crowd got a call of its own. Its screen now has 18 lettered squares and asks it to shout a spot, "like D2", and the reveal says which was right. The notes also brought a [bar that shows the time left, an answer for people who tap too early, and a score to chase](https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/commit/6098eb7).
 
 **New work got a new stranger.** Once all that was in, a third reviewer was told to break it, and found twelve more things. The warning sound for the last second was beeping through the whole round. Save fell off the bottom of some upright tablets. With a palm on the glass, the letter keys went dead. And "Shout a square" was confusing, since one of the runners is a green square. All twelve are fixed.
 
-**And the name changed.** The game was built as Last Seen, until research turned up another entry with that name. The AI proposed three new ones, and on 25 December 2026 the owner chose [Last to Know](https://github.com/sheikh2583/last-to-know/commit/59980c2). The rules stayed as they were. The name now says what the game is about: the player is the last to find out.
+**And the name changed.** The game was built as Last Seen, until research turned up another entry with that name. The AI proposed three new ones, and on 25 December 2026 the owner chose [Last to Know](https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/commit/59980c2). The rules stayed as they were. The name now says what the game is about: the player is the last to find out.
 
 ## 4. A robot stood in the queue and found the last bug
 
@@ -83,7 +83,7 @@ By now every unit test and every browser check passed, and three reviews were be
 
 Now and then a name came out one letter short. The easy answer was that the robot was too fast, and part of the time it was. But with that fixed, seven names in about 300 were still short. So the AI logged every press, and there it was: when a score of 1,000 or more lands, the number swells for a third of a second, right over the letter keys. Any letter pressed in that moment was lost. It only ever happened to people with a good score.
 
-[One line fixed it](https://github.com/sheikh2583/last-to-know/commit/139c32c). A new check holds the score at its largest and tests every button, at eleven window sizes. It failed on five of them before the fix and passes on all of them now. The last run: [600 plays, no faults](results/soak.md).
+[One line fixed it](https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/commit/139c32c). A new check holds the score at its largest and tests every button, at eleven window sizes. It failed on five of them before the fix and passes on all of them now. The last run: [600 plays, no faults](results/soak.md).
 
 ## Take this with you
 

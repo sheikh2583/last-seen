@@ -8,9 +8,9 @@ Text for each field. Numbers match the files in `results/`.
 
 **Category:** Event Mini Game
 
-**Try it out links:** https://sheikh2583.github.io/last-to-know/ · https://github.com/sheikh2583/last-to-know
+**Try it out links:** https://sheikh2583.github.io/last-to-know-skys-the-limit-2026/ · https://github.com/sheikh2583/last-to-know-skys-the-limit-2026
 
-**AI-powered workflow story:** https://github.com/sheikh2583/last-to-know/blob/main/AI_SHOWCASE.md
+**AI-powered workflow story:** https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/blob/main/AI_SHOWCASE.md
 
 **Built with:** javascript, html5, css3, canvas, web-audio, broadcastchannel, service-worker, node.js, webstorm, claude-code
 
@@ -63,7 +63,7 @@ Claude Code wrote it with WebStorm 2026.3 open on the project and connected thro
 - **Nine shared run configurations** in `.idea`. Open the folder in WebStorm and the game, the crowd screen, the tests, the simulations and the soak are all in the run menu.
 - **The IDE's browser**, where Claude Code played a round from screenshots alone and landed 1.5 metres from the runner.
 
-Every step is in the log: https://github.com/sheikh2583/last-to-know/blob/main/docs/jetbrains-log.md
+Every step is in the log: https://github.com/sheikh2583/last-to-know-skys-the-limit-2026/blob/main/docs/jetbrains-log.md
 
 ## Challenges we ran into
 
