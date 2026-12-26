@@ -2,7 +2,7 @@
  * Keeps a copy of the whole game in the browser, so the booth carries on when the Wi-Fi does not.
  * tools/build-pages.js replaces the version with a hash of the files; test/offline.test.js checks the list.
  */
-const VERSION = '6962b78487';
+const VERSION = '9ca65713e3';
 const CACHE = `last-to-know-${VERSION}`;
 const FILES = [
   './',
@@ -19,6 +19,8 @@ const FILES = [
   'src/app/storage.js',
   'src/core/board.js',
   'src/core/config.js',
+  'src/core/duel-view.js',
+  'src/core/duel.js',
   'src/core/grid.js',
   'src/core/kiosk.js',
   'src/core/layout.js',
@@ -38,6 +40,7 @@ const FILES = [
   'src/view/palette.js',
   'src/view/stage.js',
   'src/view/verdict.js',
+  'src/view/versus.js',
 ];
 
 self.addEventListener('install', (event) => {

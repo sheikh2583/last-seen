@@ -52,6 +52,18 @@ export function toSheet({ turned, scale, x, y }, point) {
 }
 
 /**
+ * The part of the stage the court covers.
+ * @param {Placement} placement
+ * @param {number} margin how far to stay inside its edges
+ */
+export function courtOn(placement, margin) {
+  const corners = [{ x: COURT.left, y: COURT.top }, { x: COURT.right, y: COURT.bottom }].map((corner) => toSheet(placement, corner));
+  const [left, right] = corners.map(({ x }) => x).sort((a, b) => a - b);
+  const [top, bottom] = corners.map(({ y }) => y).sort((a, b) => a - b);
+  return { left: left + margin, right: right - margin, top: top + margin, bottom: bottom - margin };
+}
+
+/**
  * @param {Placement} placement
  * @param {Point} point on the page's stage
  * @returns {Point} on the court

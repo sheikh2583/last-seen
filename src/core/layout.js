@@ -21,6 +21,9 @@ const APART = 230;
 /** A tower must not sit where a runner starts or where it disappears. */
 const TOWER_CLEAR = 130;
 
+/** When a runner reaches its tower, in seconds after the clouds close. */
+const TURNING = Object.freeze({ earliest: 0.9, latest: 2.9 });
+
 /** Seconds from the runner setting off to the clouds closing. */
 export const SEEN = TIMING.watch + TIMING.closing;
 
@@ -75,9 +78,10 @@ function tryRunner(random, spec, kind) {
     return { kind, speed, lane, start: random.between(45, spare - 45), tower: null };
   }
 
-  // The turn comes 0.9 to 2.9 seconds after the clouds close: never in view, never too late to matter.
+  // The turn comes after the clouds close: never in view, never too late to matter.
+  const { earliest, latest } = spec.turning ?? TURNING;
   const first = random.between(0, Math.PI * 2);
-  const beforeTurn = seen + speed * random.between(0.9, 2.9);
+  const beforeTurn = seen + speed * random.between(earliest, latest);
   const bend = random.sign() * random.between(Math.PI * 0.32, Math.PI * 0.62);
   const tower = { x: origin.x + Math.cos(first) * beforeTurn, y: origin.y + Math.sin(first) * beforeTurn };
   const end = {
@@ -123,7 +127,7 @@ function canShare(a, others) {
  * @param {number | null} glimpseAt
  * @returns {Round}
  */
-function createRound(random, spec, glimpseAt) {
+export function createRound(random, spec, glimpseAt) {
   const kinds = random.shuffle(KINDS.map((_, index) => index)).slice(0, spec.runners);
   while (true) {
     /** @type {Runner[]} */

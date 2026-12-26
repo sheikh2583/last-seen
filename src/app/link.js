@@ -21,6 +21,7 @@
  * @property {Boards} boards
  * @property {{score: number, rank: number, pointer: import('../core/session.js').Pointer} | null} result
  * @property {number | null} saved id of the score just added
+ * @property {import('../core/duel.js').DuelResult | null} winner how a game for two ended
  * @property {import('../core/session.js').Pointer} hand which board this play is heading for
  */
 
@@ -65,7 +66,7 @@ export class CrowdLink {
       if (data?.type !== 'state') return;
       // With two games open by accident, stay with one until it goes quiet, or until someone plays on the other.
       const other = this.following !== data.from;
-      if (other && this.connected && !(this.idle && data.screen === 'play')) return;
+      if (other && this.connected && !(this.idle && (data.screen === 'play' || data.screen === 'duel'))) return;
       this.following = data.from;
       this.idle = data.screen === 'attract';
       this.lastHeard = performance.now();

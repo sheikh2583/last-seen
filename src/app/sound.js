@@ -139,6 +139,11 @@ export class Sound {
     this.tone(247, 0.12, { level: 0.12, shape: 'sine' });
   }
 
+  /** The other player's turn is coming. */
+  change() {
+    [659, 494].forEach((pitch, i) => this.tone(pitch, 0.2, { at: 0.12 + i * 0.14, level: 0.16 }));
+  }
+
   /** The last round opens. */
   finale() {
     [0, 0.16, 0.32].forEach((at) => this.tone(110, 0.16, { at, level: 0.45, shape: 'sine', to: 65 }));

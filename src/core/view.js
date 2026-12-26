@@ -39,7 +39,7 @@ import { currentRound, phaseLength, totalScore } from './session.js';
  * @property {number} rounds
  * @property {string} hint
  * @property {number} weight
- * @property {import('./session.js').Phase} phase
+ * @property {import('./session.js').Phase | import('./duel.js').DuelPhase} phase
  * @property {number} clock
  * @property {number} length seconds the phase lasts
  * @property {number} score
@@ -51,6 +51,38 @@ import { currentRound, phaseLength, totalScore } from './session.js';
  * @property {number | null} multiplier
  * @property {Point | null} call where the call was made, once it is locked
  * @property {RevealView | null} reveal
+ * @property {DuelView} [duel] only in a game for two
+ */
+
+/**
+ * What a game for two adds. While `reveal` is null it says who is up and who has called, and nothing about where.
+ * @typedef {object} DuelView
+ * @property {0 | 1} first who calls first this round
+ * @property {0 | 1 | null} up whose time it is, or whose it will be next
+ * @property {[boolean, boolean]} locked who has had their call this round
+ * @property {[number, number]} scores of the rounds this screen has seen the end of
+ * @property {DuelReveal | null} reveal
+ */
+
+/**
+ * @typedef {object} DuelReveal
+ * @property {number} clock seconds since this screen learned the answer
+ * @property {number} target
+ * @property {{kind: number, trail: Point[]}[]} runners each trail runs from the last sighting before the clouds to the second call
+ * @property {CallView[]} calls in the order they were made
+ * @property {0 | 1 | null} best who scored more this round
+ */
+
+/**
+ * @typedef {object} CallView
+ * @property {0 | 1} seat
+ * @property {Point | null} call
+ * @property {Point} truth
+ * @property {number} along px of the named runner's trail behind it at that moment
+ * @property {number | null} miss
+ * @property {number} points
+ * @property {number} multiplier
+ * @property {{id: import('./scoring.js').GradeId, word: string}} grade
  */
 
 /** Radius of the hole a glimpse opens. */
@@ -92,45 +124,59 @@ function revealFor(state, audience) {
  * @returns {Pick<View, 'runners' | 'gap'>}
  */
 function sightings(state) {
-  const { runners, target, glimpseAt } = currentRound(state);
-  if (state.phase === 'intro') {
-    return {
-      gap: null,
-      runners: runners.map((runner) => ({
-        kind: runner.kind, path: slicePath(runner.lane, runner.start, runner.start + 1), speed: 0, since: 0,
-      })),
-    };
-  }
-  if (state.phase === 'watch' || state.phase === 'closing') {
-    return {
-      gap: null,
-      runners: runners.map((runner) => ({
-        kind: runner.kind,
-        path: slicePath(runner.lane, runner.start, runner.start + runner.speed * SEEN),
-        speed: runner.speed,
-        since: state.phase === 'watch' ? 0 : -TIMING.watch,
-      })),
-    };
+  const round = currentRound(state);
+  const { glimpseAt } = round;
+  if (state.phase === 'intro' || state.phase === 'watch' || state.phase === 'closing') {
+    return { gap: null, runners: beforeClouds(round, state.phase) };
   }
   const open = state.phase === 'cover' && glimpseAt !== null
     && state.clock >= glimpseAt && state.clock < glimpseAt + TIMING.glimpse;
-  if (!open || glimpseAt === null) return { gap: null, runners: [] };
+  return open && glimpseAt !== null ? throughGap(round, glimpseAt, glimpseAt) : { gap: null, runners: [] };
+}
 
-  const middle = SEEN + glimpseAt + TIMING.glimpse / 2;
+/**
+ * The runners in plain sight.
+ * @param {import('./layout.js').Round} round
+ * @param {'intro' | 'watch' | 'closing'} phase
+ * @returns {VisibleRunner[]}
+ */
+export function beforeClouds({ runners }, phase) {
+  if (phase === 'intro') {
+    return runners.map((runner) => ({
+      kind: runner.kind, path: slicePath(runner.lane, runner.start, runner.start + 1), speed: 0, since: 0,
+    }));
+  }
+  return runners.map((runner) => ({
+    kind: runner.kind,
+    path: slicePath(runner.lane, runner.start, runner.start + runner.speed * SEEN),
+    speed: runner.speed,
+    since: phase === 'watch' ? 0 : -TIMING.watch,
+  }));
+}
+
+/**
+ * A hole in the clouds over the named runner, and whoever is near enough to be seen through it.
+ * @param {import('./layout.js').Round} round
+ * @param {number} opens seconds after the clouds closed
+ * @param {number} since the same moment on the phase's own clock
+ * @returns {Pick<View, 'runners' | 'gap'>}
+ */
+export function throughGap({ runners, target }, opens, since) {
+  const middle = SEEN + opens + TIMING.glimpse / 2;
   const at = runnerAt(runners[target], middle);
   return {
-    gap: { at, since: glimpseAt, length: TIMING.glimpse },
+    gap: { at, since, length: TIMING.glimpse },
     runners: runners
       .filter((runner) => distance(runnerAt(runner, middle), at) < GAP_RADIUS + 60)
       .map((runner) => ({
         kind: runner.kind,
         path: slicePath(
           runner.lane,
-          runner.start + runner.speed * (SEEN + glimpseAt),
-          runner.start + runner.speed * (SEEN + glimpseAt + TIMING.glimpse),
+          runner.start + runner.speed * (SEEN + opens),
+          runner.start + runner.speed * (SEEN + opens + TIMING.glimpse),
         ),
         speed: runner.speed,
-        since: glimpseAt,
+        since,
       })),
   };
 }
@@ -181,7 +227,7 @@ function pointOf(call) {
 
 /** Changes whenever a screen learns something new, so the link knows when to send. @param {View} view */
 export function viewKey(view) {
-  return `${view.round}/${view.phase}/${view.gap ? 'gap' : ''}/${view.reveal ? 'reveal' : ''}`;
+  return `${view.round}/${view.phase}/${view.gap ? 'gap' : ''}/${view.reveal || view.duel?.reveal ? 'reveal' : ''}`;
 }
 
 /** @param {number} kind */
@@ -206,5 +252,8 @@ export function advanceView(view, seconds) {
     clock,
     multiplier: climbing ? Math.min(SCORING.multiplierEnd, (view.multiplier ?? 1) + climb * moved) : view.multiplier,
     reveal: view.reveal && { ...view.reveal, clock: view.reveal.clock + moved },
+    ...(view.duel && {
+      duel: { ...view.duel, reveal: view.duel.reveal && { ...view.duel.reveal, clock: view.duel.reveal.clock + moved } },
+    }),
   };
 }
