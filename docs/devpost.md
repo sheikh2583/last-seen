@@ -43,7 +43,7 @@ Then a score, three letters, separate boards for mouse and touch, and the next p
 
 ## How we know it holds up
 
-- **600 plays back to back, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, at eight times normal speed. After every play the machine was clean for the next person. Half an hour at booth speed held 60 frames a second, with 2 slow frames in 108,535, and memory settled at 1.8 MB.
+- **600 plays, ten games at a time, 0 faults.** A robot tapped, saved, skipped, hammered the glass and walked off halfway, at eight times normal speed. After every play the machine was clean for the next person. Half an hour at booth speed held 60 frames a second, with 2 slow frames in 108,535, and memory settled at 1.8 MB.
 - **The crowd screen gives nothing away.** A robot read its messages and its pixels in a full play and found no trace of a runner before the call was locked. The crowd was then told within 30 milliseconds.
 - **Paying attention wins.** Simulated players tried seven simple rules, 20,000 plays each at three skill levels. Judging each call beat all of them.
 - **78 unit tests and 88 checks on the finished game**, all passing: offline play, touch, and whole plays at eleven window sizes from a small phone to a full HD screen, each turned in the middle of a round. Every result is in the repository with the command that made it.
@@ -71,7 +71,7 @@ Making the choice real. In our first rules a glimpse was free, and simulated pla
 
 And the phone. The court is wide and a phone is tall, so on an upright phone the court turns a quarter while the words stay level, and turning the phone in the middle of a round does not disturb it.
 
-The last bug was the best hidden. Every test passed, and yet now and then a name on the board was a letter short. A robot playing hundreds of games in a row found out why: a score of 1,000 or more swells as it lands, and for a third of a second it covered the letter keys. Now it lets every press through.
+The last bug was the best hidden. Every test passed, and yet now and then a name on the board was a letter short. A robot playing hundreds of games, ten at a time, found out why: a score of 1,000 or more swells as it lands, and for a third of a second it covered the letter keys. Now it lets every press through.
 
 ## Accomplishments that we're proud of
 

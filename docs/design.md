@@ -86,13 +86,13 @@ Sky seen from above: daylight, real cloud shapes and long shadows on a pale aren
 
 ## Proof, with real numbers
 
-- A soak test: hundreds of automated sessions back to back, reporting frame time, memory and failed resets.
+- A soak test: hundreds of automated sessions, several at a time, reporting frame time, memory and failed resets.
 - A fairness test: a scripted player of fixed skill should score about the same across thousands of generated layouts.
 - A policy test: for a player of average skill, tapping at once and always waiting to the end should both lose to judging each call. Report the margins, and say the player model is an assumption.
 
 ## Use of JetBrains tools
 
-WebStorm is the development environment: run configurations, tests, inspections, refactoring and profiling go through it, partly driven by Claude Code over the IDE's built-in MCP server. What each tool did is logged in `docs/jetbrains-log.md`, failures included, and `.idea` is committed.
+WebStorm is the development environment: run configurations, tests, inspections and refactoring go through it, partly driven by Claude Code over the IDE's built-in MCP server. What each tool did is logged in `docs/jetbrains-log.md`, failures included, and `.idea` is committed.
 
 ## Not doing
 
